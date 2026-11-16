@@ -32,7 +32,12 @@ from app.gesture_features import FEATURE_COLUMNS
 
 
 def load_data(directory: Path) -> pd.DataFrame:
-    paths = sorted(directory.rglob("*.csv"))
+    # The clock has its own paired-hand dataset (126 features).  It must not
+    # be loaded by this one-hand, 63-feature classifier.
+    paths = sorted(
+        path for path in directory.rglob("*.csv")
+        if path.name not in {"clock.csv", "clock_pairs.csv"}
+    )
     if not paths:
         raise SystemExit(f"No CSV files found under {directory}. Expected data/landmarks/p01/palm.csv etc.")
     frames = []
@@ -63,7 +68,7 @@ def mirror_features(X: np.ndarray) -> np.ndarray:
     return mirrored
 
 
-def find_group_split(y, groups, test_size=0.25):
+def find_group_split(y, groups, test_size=0.20):
     """Try group splits until both partitions contain every gesture class."""
     classes = set(y)
     splitter = GroupShuffleSplit(n_splits=100, test_size=test_size, random_state=42)
@@ -115,7 +120,7 @@ def main():
             train_idx, test_idx = find_group_split(y, session_groups)
         else:
             train_idx, test_idx = train_test_split(
-                np.arange(len(y)), test_size=0.25, random_state=42, stratify=y
+                np.arange(len(y)), test_size=0.20, random_state=42, stratify=y
             )
     except ValueError as exc:
         raise SystemExit(f"Cannot create {mode} split: {exc}") from exc

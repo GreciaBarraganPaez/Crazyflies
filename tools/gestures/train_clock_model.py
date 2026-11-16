@@ -48,22 +48,25 @@ def main():
     parser.add_argument('--data', type=Path, default=ROOT / 'data' / 'landmarks')
     parser.add_argument('--model', type=Path, default=ROOT / 'models' / 'clock_pair_svm.joblib')
     parser.add_argument('--reports', type=Path, default=ROOT / 'reports' / 'clock')
-    parser.add_argument('--mode', choices=('random', 'session'), default='random')
+    parser.add_argument('--mode', choices=('random', 'session', 'person'), default='random')
     args = parser.parse_args()
 
     data = load_data(args.data)
     X = data[PAIR_FEATURE_COLUMNS].to_numpy(dtype=np.float32)
     y = data['label'].astype(str).to_numpy()
-    if args.mode == 'session':
-        groups = (data['person_id'].astype(str) + ':' + data['session_id'].astype(str)).to_numpy()
-        splitter = GroupShuffleSplit(n_splits=100, test_size=.25, random_state=42)
+    if args.mode in ('session', 'person'):
+        if args.mode == 'person':
+            groups = data['person_id'].astype(str).to_numpy()
+        else:
+            groups = (data['person_id'].astype(str) + ':' + data['session_id'].astype(str)).to_numpy()
+        splitter = GroupShuffleSplit(n_splits=100, test_size=.20, random_state=42)
         for train_idx, test_idx in splitter.split(X, y, groups):
             if set(y[train_idx]) == set(y) and set(y[test_idx]) == set(y):
                 break
         else:
             raise SystemExit('Session split needs positive and negative samples in at least two sessions.')
     else:
-        train_idx, test_idx = train_test_split(np.arange(len(y)), test_size=.25, random_state=42, stratify=y)
+        train_idx, test_idx = train_test_split(np.arange(len(y)), test_size=.20, random_state=42, stratify=y)
 
     model = classifier()
     model.fit(X[train_idx], y[train_idx])
