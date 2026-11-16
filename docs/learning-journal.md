@@ -67,3 +67,15 @@
 - Evaluate the clock with more independent sessions and participants.
 - Integrate the validated paired SVM into live recognition as an optional replacement for the rule-based detector.
 - Add time-aware transition planning if the clock is ever considered for physical flight.
+
+## Week 5 | 9–15 November 2026
+
+### Hardware laboratory session
+
+- Visited the drone laboratory to experiment with the physical hardware.
+- Successfully connected a Crazyflie to the computer and confirmed that it received commands/signals.
+- The propellers started spinning, but the drone did not achieve takeoff. We therefore kept the project in simulation and need to investigate the flight and configuration setup before attempting another physical flight.
+
+### What we learned / challenges
+
+- Establishing communication with the drone is not sufficient for takeoff; the motor response and flight configuration still need to be verified safely.

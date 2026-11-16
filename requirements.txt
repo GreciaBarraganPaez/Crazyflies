@@ -7,3 +7,7 @@ scikit-learn
 joblib
 pandas
 matplotlib
+
+# Optional Crazyflie hardware diagnostics (Windows).
+cflib
+cfclient
