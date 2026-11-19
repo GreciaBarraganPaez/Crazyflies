@@ -60,7 +60,7 @@
 
 ### Decisions
 - Keep the existing gesture classifier and mappings unchanged.
-- Keep the clock model separate as `models/clock_pair_svm.joblib`.
+- Keep the paired-hand model separate as `models/two_hand_model.joblib`.
 - Keep archived clock documentation and evidence separate from the active root project; the active project remains the runnable source of truth.
 
 ### Next steps
@@ -79,3 +79,28 @@
 ### What we learned / challenges
 
 - Establishing communication with the drone is not sufficient for takeoff; the motor response and flight configuration still need to be verified safely.
+
+## Week 6 | 16–22 November 2026
+
+### Simulation and visualization
+
+- Expanded the simulation from flat 2D formations to three-dimensional formations, including depth-based positioning.
+- Added visual lights/colors to the drones so that different parts of a formation are easier to distinguish, especially the clock face and its hands.
+
+### Hardware and professor feedback
+
+- Discussed the hardware problem with the professor because none of the drones has successfully flown yet, even though the radio connection and individual motor tests work.
+- The professor asked which library we are using and said he would speak with a colleague who is also working with Crazyflies. This should give us additional support for diagnosing the flight issue.
+- The professor also gave positive feedback about the project and said he liked the direction of our work.
+- We requested a dock to improve the drones' orientation and setup. The professor told us that one would be brought in.
+
+### What we learned
+
+- Learned how to build our own drone from scratch instead of only using preassembled drones.
+- Learned the basic propeller configuration: two propellers rotate clockwise and two rotate counterclockwise, arranged diagonally across the drone. The matching directions must be diagonal, not perpendicular.
+- Practiced the basic hardware workflow: connecting the radio, charging the batteries, replacing parts and checking the drone components.
+
+### Challenges and next steps
+
+- The physical drones still do not take off, so we will continue debugging the hardware, firmware, motor direction and flight-control configuration with the professor's support.
+- Continue using the validated 3D simulation while the physical-flight problem is investigated safely.
