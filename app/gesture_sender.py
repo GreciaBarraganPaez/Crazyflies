@@ -22,7 +22,7 @@ from mediapipe.tasks.python import vision
 from app.gesture_features import FEATURE_COLUMNS, normalize_landmarks
 from app.gesture_gate import StableGestureGate
 from app.hand_steering import HandSteering
-from app.clock_gesture import detects_wrist_point
+from app.two_hand_gesture import detects_wrist_point
 
 PROJECT_ROOT=Path(__file__).resolve().parent.parent
 
@@ -93,7 +93,7 @@ def main():
                 label, score = 'no hand', 0.0
                 hand_x=hand_y=None
                 hands = result.hand_landmarks
-                clock_signal = detects_wrist_point(hands)
+                two_hand_signal = detects_wrist_point(hands)
                 if hands:
                     hand = hands[0]
                     hand_x=1-sum(hand[i].x for i in (0,5,9,13,17))/5
@@ -112,7 +112,7 @@ def main():
                         label = str(model.classes_[idx]) if score >= args.threshold else 'uncertain'
                     except ValueError:
                         label = 'invalid hand'
-                if clock_signal:
+                if two_hand_signal:
                     label, score = 'clock', 1.0
                 event = gate.accept(label, now)
                 if args.snake_player:

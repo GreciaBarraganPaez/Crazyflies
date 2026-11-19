@@ -30,9 +30,9 @@ The Windows recognition boundary now has a parallel clock path:
 
 | Files | Responsibility |
 | --- | --- |
-| `app/clock_gesture.py` | Detects the two-hand wrist-pointing signal without changing existing one-hand labels |
-| `app/clock_features.py` | Produces stable 126-feature paired-hand vectors for model evaluation |
-| `tools/gestures/train_clock_model.py` | Trains a clock-only binary SVM and reports the train/test gap |
+| `app/two_hand_gesture.py` | Detects the generic two-hand wrist-pointing signal without changing existing one-hand labels |
+| `app/two_hand_features.py` | Produces stable 126-feature paired-hand vectors for model evaluation |
+| `tools/gestures/train_two_hand_model.py` | Trains a configurable binary two-hand SVM and reports the train/test gap |
 
 The original gesture SVM remains a six-class, 63-feature model. The clock model
 is deliberately separate because the clock signal is relational: its meaning

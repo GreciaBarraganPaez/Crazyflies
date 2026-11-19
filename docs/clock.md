@@ -1,6 +1,6 @@
 # Analog clock formation
 
-The clock is a simulation-only formation selected by the two-hand wrist-pointing gesture:
+The clock is a simulation-only formation selected by a two-hand wrist-pointing gesture:
 
 - one hand is closed;
 - the index finger of the other hand points at that wrist;
@@ -10,13 +10,13 @@ The clock is a simulation-only formation selected by the two-hand wrist-pointing
 
 | Component | Role |
 | --- | --- |
-| `app/clock_gesture.py` | Rule-based two-hand detector used by the live sender |
-| `app/clock_features.py` | 126-column paired-hand normalization for model work |
+| `app/two_hand_gesture.py` | Generic two-hand wrist-pointing detector used by clock recognition |
+| `app/two_hand_features.py` | 126-column paired-hand normalization |
 | `simulation/formations/clock.py` | Clock-face geometry and local-time hand positions |
 | `simulation/core/formation_registry.py` | Registers `clock` as a formation and gesture |
 | `tools/gestures/record_gestures.py` | Records `clock_positive` and `clock_negative` paired samples |
-| `tools/gestures/train_clock_model.py` | Trains and evaluates the separate clock SVM |
-| `models/clock_pair_svm.joblib` | Trained paired-hand model |
+| `tools/gestures/train_two_hand_model.py` | Trains the paired-hand clock SVM using its default options |
+| `models/two_hand_model.joblib` | Paired-hand model; the default training data is currently clock-specific |
 | `reports/clock/` | Evaluation text and confusion matrix |
 
 ## Data collection
@@ -35,13 +35,13 @@ Use `R` to start/pause recording and `Q` or `Esc` to exit. Positive and negative
 Random evaluation:
 
 ```powershell
-.\.venv\Scripts\python.exe tools\gestures\train_clock_model.py --mode random
+.\.venv\Scripts\python.exe tools\gestures\train_two_hand_model.py --mode random
 ```
 
 Session-held-out evaluation:
 
 ```powershell
-.\.venv\Scripts\python.exe tools\gestures\train_clock_model.py --mode session
+.\.venv\Scripts\python.exe tools\gestures\train_two_hand_model.py --mode session
 ```
 
 The current session evaluation is recorded in `reports/clock/evaluation.txt`. It reports train/test accuracy, the generalization gap, precision, recall, F1-score and a confusion matrix.

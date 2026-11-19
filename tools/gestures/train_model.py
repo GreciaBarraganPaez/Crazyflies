@@ -32,7 +32,7 @@ from app.gesture_features import FEATURE_COLUMNS
 
 
 def load_data(directory: Path) -> pd.DataFrame:
-    # The clock has its own paired-hand dataset (126 features).  It must not
+    # Two-hand gestures have their own paired-hand dataset (126 features). They must not
     # be loaded by this one-hand, 63-feature classifier.
     paths = sorted(
         path for path in directory.rglob("*.csv")

@@ -1,7 +1,8 @@
 import unittest
 from types import SimpleNamespace
 
-from app.clock_gesture import detects_wrist_point
+from app.two_hand_gesture import detects_wrist_point
+
 
 def hand(wrist, index_tip, other_tips):
     points = [SimpleNamespace(x=wrist[0], y=wrist[1]) for _ in range(21)]
@@ -12,7 +13,8 @@ def hand(wrist, index_tip, other_tips):
         points[idx] = SimpleNamespace(x=point[0], y=point[1])
     return points
 
-class ClockGestureTests(unittest.TestCase):
+
+class TwoHandGestureTests(unittest.TestCase):
     def test_requires_two_hands(self):
         self.assertFalse(detects_wrist_point([]))
 

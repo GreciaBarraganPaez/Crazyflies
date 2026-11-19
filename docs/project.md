@@ -17,7 +17,7 @@ an eight-drone hand-controlled Snake game and an analog clock formation.
 The clock uses a separate two-hand gesture: one hand is closed and the index
 finger of the other points at its wrist. Existing one-hand gestures remain
 unchanged. Paired clock recordings contain 126 normalized features, with a
-separate SVM at `models/clock_pair_svm.joblib`. The current session evaluation
+separate two-hand SVM at `models/two_hand_model.joblib`. The current session evaluation
 reaches 99.11% test accuracy with a 0.63 percentage-point train/test gap; see
 `reports/clock/` and [clock documentation](clock.md).
 

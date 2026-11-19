@@ -23,11 +23,11 @@ one-hand pipeline:
 
 | Location | Purpose |
 | --- | --- |
-| `app/clock_gesture.py` | Live rule-based detector for a closed wrist plus pointing index |
-| `app/clock_features.py` | Normalizes two hands into 126 paired features |
+| `app/two_hand_gesture.py` | Live rule-based detector for a closed wrist plus pointing index |
+| `app/two_hand_features.py` | Normalizes two hands into 126 paired features |
 | `simulation/formations/clock.py` | Analog clock geometry and local-time hands |
-| `tools/gestures/train_clock_model.py` | Separate clock SVM training and evaluation |
-| `models/clock_pair_svm.joblib` | Clock-only trained model |
+| `tools/gestures/train_two_hand_model.py` | Configurable two-hand SVM training and evaluation |
+| `models/two_hand_model.joblib` | Configurable two-hand trained model |
 | `reports/clock/` | Clock evaluation report and confusion matrix |
 | `docs/clock.md` | Clock controls, data collection and limitations |
 

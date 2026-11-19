@@ -11,10 +11,11 @@ param(
 )
 
 $ErrorActionPreference = 'Stop'
-$Distribution = 'SwarmGesture-Ubuntu'
+$Distribution = 'Ubuntu-24.04'
 $ProjectRoot = [IO.Path]::GetFullPath((Join-Path $PSScriptRoot '..\..'))
 $SimulationDir = Join-Path $ProjectRoot 'simulation'
 $SimulationLaunchDir = Join-Path $SimulationDir 'launch'
+$WindowsPython = Join-Path $ProjectRoot '.venv\Scripts\python.exe'
 
 function Launch-Window([string]$WindowRole) {
     # Start-Process needs explicit double quotes around a -File path containing spaces.
@@ -120,6 +121,7 @@ switch ($Role) {
             'simulation\formations\spiral.py',
             'simulation\formations\moon.py',
             'simulation\formations\helix.py',
+            'simulation\formations\clock.py',
             'simulation\runtime\__init__.py',
             'simulation\runtime\playback.py',
             'simulation\runtime\joined_transitions.py',
@@ -135,6 +137,7 @@ switch ($Role) {
             'app\hand_steering.py',
             'app\gesture_features.py',
             'app\gesture_gate.py',
+            'app\clock_gesture.py',
             'models\hand_landmarker.task',
             'models\gesture_svm_mirrored.joblib'
         )
@@ -159,6 +162,11 @@ switch ($Role) {
         }
         if (-not (Get-Command wsl.exe -ErrorAction SilentlyContinue)) {
             Write-Host 'wsl.exe not found on PATH.' -ForegroundColor Red
+            exit 1
+        }
+        if (-not (Test-Path -LiteralPath $WindowsPython)) {
+            Write-Host "Python virtual environment not found: $WindowsPython" -ForegroundColor Red
+            Write-Host 'Create it with: py -3.14 -m venv .venv, then install requirements.txt.'
             exit 1
         }
 
@@ -231,7 +239,7 @@ switch ($Role) {
         Write-Host 'Click inside the camera window and press E to enable sending.' -ForegroundColor Cyan
         $senderArgs = @('-m','app.gesture_sender','--model','models/gesture_svm_mirrored.joblib','--send','--host',$WSL_IP)
         if ($FormationMode -eq 'snake-player') { $senderArgs += '--snake-player' }
-        & python @senderArgs
+        & $WindowsPython @senderArgs
         if ($LASTEXITCODE -ne 0) {
             Write-Host 'Webcam exited with an error; inspect the lines above.' -ForegroundColor Yellow
         }
