@@ -4,6 +4,7 @@ Usage:
     python tools/gestures/train_model.py
     python tools/gestures/train_model.py --mode session
     python tools/gestures/train_model.py --mode person
+    python tools/gestures/train_model.py --rotate-augment
     python tools/gestures/train_model.py --mirror-augment
 
 A random split with one person is ONLY a smoke test. For a meaningful
@@ -29,28 +30,41 @@ import sys
 PROJECT_ROOT=Path(__file__).resolve().parents[2]
 sys.path.insert(0,str(PROJECT_ROOT))
 from app.gesture_features import FEATURE_COLUMNS
+from app.two_hand_features import PAIR_FEATURE_COLUMNS
 
 
 def load_data(directory: Path) -> pd.DataFrame:
-    # Two-hand gestures have their own paired-hand dataset (126 features). They must not
-    # be loaded by this one-hand, 63-feature classifier.
-    paths = sorted(
-        path for path in directory.rglob("*.csv")
-        if path.name not in {"clock.csv", "clock_pairs.csv"}
-    )
+    paths = sorted(path for path in directory.rglob("*.csv") if path.name != "clock.csv")
     if not paths:
         raise SystemExit(f"No CSV files found under {directory}. Expected data/landmarks/p01/palm.csv etc.")
     frames = []
-    needed = {"label", "person_id", "session_id", *FEATURE_COLUMNS}
+    needed_one = {"label", "person_id", "session_id", *FEATURE_COLUMNS}
+    needed_pair = {"label", "person_id", "session_id", *PAIR_FEATURE_COLUMNS}
     for path in paths:
         frame = pd.read_csv(path)
+        # Detect paired-hand files by their schema so future two-hand figures
+        # can use names such as triangle_pairs.csv without changing the trainer.
+        is_pair = set(PAIR_FEATURE_COLUMNS).issubset(frame.columns)
+        needed = needed_pair if is_pair else needed_one
         missing = needed - set(frame.columns)
         if missing:
             raise SystemExit(f"{path}: missing columns: {', '.join(sorted(missing))}")
-        frame = frame.dropna(subset=["label", "person_id", "session_id", *FEATURE_COLUMNS]).copy()
+        frame = frame.dropna(subset=list(needed)).copy()
         if len(frame):
-            frame[FEATURE_COLUMNS] = frame[FEATURE_COLUMNS].apply(pd.to_numeric, errors="coerce")
-            frame = frame.replace([np.inf, -np.inf], np.nan).dropna(subset=FEATURE_COLUMNS)
+            feature_columns = PAIR_FEATURE_COLUMNS if is_pair else FEATURE_COLUMNS
+            feature_columns = list(feature_columns)
+            frame[feature_columns] = frame[feature_columns].apply(pd.to_numeric, errors="coerce")
+            frame = frame.replace([np.inf, -np.inf], np.nan).dropna(subset=feature_columns)
+            if is_pair:
+                frame["label"] = frame["label"].replace({
+                    "clock_positive": "clock",
+                    "clock_negative": "two_hand_unknown",
+                })
+            else:
+                frame = frame.reindex(columns=[*frame.columns, *PAIR_FEATURE_COLUMNS], fill_value=0.0)
+                for index, column in enumerate(FEATURE_COLUMNS):
+                    frame[PAIR_FEATURE_COLUMNS[index]] = frame[column]
+                frame = frame.drop(columns=FEATURE_COLUMNS)
             frames.append(frame)
     if not frames:
         raise SystemExit("The CSV files contain no valid samples.")
@@ -58,14 +72,34 @@ def load_data(directory: Path) -> pd.DataFrame:
 
 
 def mirror_features(X: np.ndarray) -> np.ndarray:
-    """Mirror normalized hand landmarks horizontally (x -> -x).
-
-    The CSV feature order is x0,y0,z0,...,x20,y20,z20.
-    Training data only is augmented; evaluation data stays untouched.
-    """
+    """Mirror normalized hand landmarks horizontally (x -> -x)."""
     mirrored = X.copy()
     mirrored[:, 0::3] *= -1
     return mirrored
+
+
+def rotate_features(X: np.ndarray, degrees: float) -> np.ndarray:
+    """Rotate normalized landmark coordinates in the image plane around wrists."""
+    rotated = X.copy().reshape(len(X), -1, 3)
+    angle = np.deg2rad(degrees)
+    cosine, sine = np.cos(angle), np.sin(angle)
+    x = rotated[:, :, 0].copy()
+    y = rotated[:, :, 1].copy()
+    rotated[:, :, 0] = cosine * x - sine * y
+    rotated[:, :, 1] = sine * x + cosine * y
+    return rotated.reshape(X.shape)
+
+
+def augment(X, y, mirror=False, rotate=False):
+    parts_X, parts_y = [X], [y]
+    if mirror:
+        parts_X.append(mirror_features(X))
+        parts_y.append(y)
+    if rotate:
+        for degrees in (-30.0, -15.0, 15.0, 30.0):
+            parts_X.append(rotate_features(X, degrees))
+            parts_y.append(y)
+    return np.concatenate(parts_X, axis=0), np.concatenate(parts_y, axis=0)
 
 
 def find_group_split(y, groups, test_size=0.20):
@@ -82,11 +116,15 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--data", type=Path, default=PROJECT_ROOT/"data/landmarks")
     parser.add_argument("--mode", choices=("auto", "person", "session", "random"), default="auto")
-    parser.add_argument("--model", type=Path, default=PROJECT_ROOT/"models/gesture_svm.joblib")
+    parser.add_argument("--model", type=Path, default=PROJECT_ROOT/"models/gesture_svm_mirrored_rotation.joblib")
     parser.add_argument("--reports", type=Path, default=PROJECT_ROOT/"reports")
     parser.add_argument(
         "--mirror-augment", action="store_true",
-        help="Add x-mirrored copies to the training samples to help with opposite-hand gestures.",
+        help="Add horizontally mirrored copies to the training samples.",
+    )
+    parser.add_argument(
+        "--rotate-augment", action="store_true",
+        help="Add copies rotated by +/-15 and +/-30 degrees in the image plane.",
     )
     args = parser.parse_args()
 
@@ -95,7 +133,7 @@ def main():
     print(data["label"].value_counts().sort_index().to_string())
     print(f"\nParticipants: {data['person_id'].nunique()}; sessions: {data[['person_id', 'session_id']].drop_duplicates().shape[0]}")
 
-    X = data[FEATURE_COLUMNS].to_numpy(dtype=np.float32)
+    X = data[list(PAIR_FEATURE_COLUMNS)].to_numpy(dtype=np.float32)
     y = data["label"].astype(str).to_numpy()
     counts = pd.Series(y).value_counts()
     if len(counts) < 2:
@@ -142,10 +180,9 @@ def main():
         )
 
     train_X, train_y = X[train_idx], y[train_idx]
-    if args.mirror_augment:
-        train_X = np.concatenate([train_X, mirror_features(train_X)], axis=0)
-        train_y = np.concatenate([train_y, train_y], axis=0)
-        print(f"Mirror augmentation ON: fitting {len(train_X)} samples (including mirrors).")
+    train_X, train_y = augment(train_X, train_y, args.mirror_augment, args.rotate_augment)
+    if args.mirror_augment or args.rotate_augment:
+        print(f"Augmentation ON: fitting {len(train_X)} samples.")
 
     evaluation_model = classifier()
     evaluation_model.fit(train_X, train_y)
@@ -160,6 +197,7 @@ def main():
     (args.reports / "evaluation.txt").write_text(
         f"Split: {mode}\nOriginal train: {len(train_idx)}\nFitted train: {len(train_X)}\n"
         f"Test: {len(test_idx)}\nMirrored training: {args.mirror_augment}\n"
+        f"Rotated training: {args.rotate_augment}\n"
         f"Note: {warning}\n\nAccuracy: {accuracy:.4f}\n\n{report}\n",
         encoding="utf-8",
     )
@@ -196,18 +234,17 @@ def main():
     # Retrain on all available data for the actual live demo. Evaluation above
     # remains based only on the held-out partition, not on this final model.
     full_X, full_y = X, y
-    if args.mirror_augment:
-        full_X = np.concatenate([X, mirror_features(X)], axis=0)
-        full_y = np.concatenate([y, y], axis=0)
+    full_X, full_y = augment(X, y, args.mirror_augment, args.rotate_augment)
     final_model = classifier()
     final_model.fit(full_X, full_y)
     args.model.parent.mkdir(parents=True, exist_ok=True)
     joblib.dump({
         "model": final_model,
         "classes": labels,
-        "feature_columns": FEATURE_COLUMNS,
-        "normalization": "wrist-origin/wrist-to-middle-mcp-distance-v1",
+        "feature_columns": PAIR_FEATURE_COLUMNS,
+        "normalization": "one-hand-or-paired-wrist-relative-landmarks-v1",
         "mirrored_training": args.mirror_augment,
+        "rotated_training": args.rotate_augment,
     }, args.model)
     print(f"Saved model: {args.model}")
     print(f"Saved evaluation: {args.reports / 'evaluation.txt'}")

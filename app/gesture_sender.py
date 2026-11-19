@@ -19,10 +19,10 @@ import mediapipe as mp
 from mediapipe.tasks import python as mp_python
 from mediapipe.tasks.python import vision
 
-from app.gesture_features import FEATURE_COLUMNS, normalize_landmarks
+from app.gesture_features import normalize_landmarks
+from app.two_hand_features import PAIR_FEATURE_COLUMNS, normalize_hands_for_model
 from app.gesture_gate import StableGestureGate
 from app.hand_steering import HandSteering
-from app.two_hand_gesture import detects_wrist_point
 
 PROJECT_ROOT=Path(__file__).resolve().parent.parent
 
@@ -36,7 +36,7 @@ ACTIONS = {'one': 'takeoff', 'peace': 'front-view heart',
 
 def main():
     p = argparse.ArgumentParser(description=__doc__)
-    p.add_argument('--model', type=Path, default=PROJECT_ROOT/'models/gesture_svm_mirrored.joblib')
+    p.add_argument('--model', type=Path, default=PROJECT_ROOT/'models/gesture_svm_mirrored_rotation.joblib')
     p.add_argument('--landmarker', type=Path, default=PROJECT_ROOT/'models/hand_landmarker.task')
     p.add_argument('--camera', type=int, default=0)
     p.add_argument('--threshold', type=float, default=0.8)
@@ -58,8 +58,8 @@ def main():
             p.error(f'Missing file: {path}')
 
     artifact = joblib.load(args.model)  # Only load models trained by your own trusted code.
-    if artifact['feature_columns'] != FEATURE_COLUMNS:
-        p.error('Feature mismatch: model expects different landmark normalization/order.')
+    if tuple(artifact['feature_columns']) != tuple(PAIR_FEATURE_COLUMNS):
+        p.error('Feature mismatch: use the unified 126-feature model from train_model.py.')
     model = artifact['model']
     options = vision.HandLandmarkerOptions(
         base_options=mp_python.BaseOptions(model_asset_path=str(args.landmarker)),
@@ -93,7 +93,6 @@ def main():
                 label, score = 'no hand', 0.0
                 hand_x=hand_y=None
                 hands = result.hand_landmarks
-                two_hand_signal = detects_wrist_point(hands)
                 if hands:
                     hand = hands[0]
                     hand_x=1-sum(hand[i].x for i in (0,5,9,13,17))/5
@@ -105,15 +104,13 @@ def main():
                             cv2.circle(frame, (int(lm.x * width), int(lm.y * height)), 3,
                                        color, -1)
                     try:
-                        features = normalize_landmarks(hand).reshape(1, -1)
+                        features = normalize_hands_for_model(hands, normalize_landmarks).reshape(1, -1)
                         probs = model.predict_proba(features)[0]
                         idx = int(probs.argmax())
                         score = float(probs[idx])
                         label = str(model.classes_[idx]) if score >= args.threshold else 'uncertain'
                     except ValueError:
                         label = 'invalid hand'
-                if two_hand_signal:
-                    label, score = 'clock', 1.0
                 event = gate.accept(label, now)
                 if args.snake_player:
                     turn=steering.update(hand_x,hand_y,now,pointing=label=='one' and enabled)
