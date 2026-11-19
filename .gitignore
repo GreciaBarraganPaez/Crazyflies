@@ -38,3 +38,4 @@ docs/*_Conflict.md
 /tools/launch/Start-SwarmGesture.ps1
 /Microsoft/Windows/PowerShell/ModuleAnalysisCache
 /tools/launch/Start-SwarmGesture.ps1
+/simulation/servers/preview_server.py
