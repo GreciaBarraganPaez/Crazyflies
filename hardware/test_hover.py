@@ -33,7 +33,7 @@ URI = "radio://0/100/2M"
 # --- Tuning (keep these small at first) ---
 SEND_PERIOD_S = 0.05      # 20 Hz setpoint rate
 THRUST_STEP = 1000
-START_THRUST = 25000
+START_THRUST = 0
 THRUST_MAX = 60000
 TILT_DEG = 5.0
 YAW_RATE_DPS = 60.0       # yaw rate while a key is held
@@ -51,10 +51,21 @@ def main() -> None:
         cf.connection_lost.add_callback(lambda *_: link_alive.update(ok=False))
         cf.disconnected.add_callback(lambda *_: link_alive.update(ok=False))
 
+        # Ensure direct motor-test override is disabled before normal flight.
+        # If a previous motor test was interrupted, this mode can suppress
+        # normal commander output even though the Crazyflie is armed.
+        try:
+            cf.param.set_value("motorPowerSet.enable", "0")
+            time.sleep(0.2)
+        except KeyError:
+            pass
+
         # Firmware-side flight-state diagnostics.
         status_log = None
         status_names = []
-        for name in ("supervisor.info", "stabilizer.thrust", "motor.m1", "motor.m2", "motor.m3", "motor.m4"):
+        for name in ("supervisor.info", "stabilizer.thrust", "stabilizer.roll",
+                     "stabilizer.pitch", "stabilizer.yaw", "motor.m1", "motor.m2",
+                     "motor.m3", "motor.m4"):
             try:
                 if cf.log.toc.get_element_by_complete_name(name):
                     status_names.append(name)
@@ -67,6 +78,7 @@ def main() -> None:
             log_file = log_path.open("w", newline="", encoding="utf-8")
             log_writer = csv.writer(log_file)
             log_writer.writerow(["timestamp", "supervisor_info", "flags", "thrust",
+                                 "roll", "pitch", "yaw",
                                  "motor_m1", "motor_m2", "motor_m3", "motor_m4"])
             log_file.flush()
             print(f"Flight log: {log_path}", flush=True)
@@ -97,11 +109,18 @@ def main() -> None:
                 motor_values = [data.get(f"motor.m{i}", "?") for i in range(1, 5)]
                 log_writer.writerow([
                     timestamp, f"0x{info:02x}", ",".join(flags),
-                    data.get("stabilizer.thrust", "?"), *motor_values
+                    data.get("stabilizer.thrust", "?"),
+                    data.get("stabilizer.roll", "?"),
+                    data.get("stabilizer.pitch", "?"),
+                    data.get("stabilizer.yaw", "?"),
+                    *motor_values
                 ])
                 log_file.flush()
                 print(f"STATUS info=0x{info:02x} [{','.join(flags) or 'none'}] "
                       f"thrust={data.get('stabilizer.thrust', '?')} "
+                      f"rpy=({data.get('stabilizer.roll', '?')},"
+                      f"{data.get('stabilizer.pitch', '?')},"
+                      f"{data.get('stabilizer.yaw', '?')}) "
                       f"motors={motor_values}", flush=True)
 
             status_log.data_received_cb.add_callback(status_received)
