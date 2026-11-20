@@ -39,3 +39,11 @@ docs/*_Conflict.md
 /Microsoft/Windows/PowerShell/ModuleAnalysisCache
 /tools/launch/Start-SwarmGesture.ps1
 /simulation/servers/preview_server.py
+/hardware/logs/test_hover_20261119_201320.csv
+/hardware/logs/test_hover_20261119_202523.csv
+/hardware/logs/test_hover_20261120_143120.csv
+/hardware/logs/test_hover_20261120_150122.csv
+/hardware/logs/test_hover_20261120_150558.csv
+/hardware/logs/test_hover_20261120_150816.csv
+/hardware/logs/test_hover_20261120_151228.csv
+/hardware/logs/test_motors_no_props_20261120_150013.csv
