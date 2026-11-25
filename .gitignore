@@ -34,3 +34,4 @@ Thumbs.db
 reports/**/*.log
 reports/cleanup/publish-*
 docs/*_Conflict.md
+reports/cleanup/integration-*

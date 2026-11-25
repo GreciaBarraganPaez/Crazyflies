@@ -1,7 +1,14 @@
-# Offline tests: fifteen files, 108 checks
+# Offline tests
 
 These tests use fake fleets and motion maths. They do not open the webcam,
 start a ROS server or send flight commands. They do not run during startup.
+
+`test_hub.py` covers mode/ground locks, release barriers and UDP retry/acknowledgement.
+`test_follow_motion.py` checks continuous bounded hand-follow motion, tracking-loss
+braking and the hub's retained Snake home assignments.
+`test_gesture_lab.py` covers recording steps, independent-session readiness,
+partial-model commands, activation backups and a temporary synthetic training
+pipeline. Synthetic vectors do not measure real hand recognition accuracy.
 
 From the project root:
 

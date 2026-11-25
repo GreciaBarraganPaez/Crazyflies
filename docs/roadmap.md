@@ -15,6 +15,17 @@ separate hardware work and validation.
 
 ## Current progress
 
+The unified gesture hub now switches between formations, eight-drone playable
+Snake and one-drone hand following through a measured-ground menu. The user has
+confirmed the full gesture workflow. Body/person following remains future work.
+The current recognition milestone is the [gesture lab](gesture-lab.md): guided
+two-hand Heart recording, independent-session candidate evaluation and preview
+with the global control priorities. Real Heart examples still need to be recorded.
+
+Development order: validate custom poses first, then assess hand-follow calibration
+and tracking-loss feedback, then add body tracking through the existing follow
+mode. Keep the current hub and formation motions as the regression baseline.
+
 Continuous symmetric heart, traveling sine and constant-size rotating spiral are
 implemented, with joined transitions and pose-synchronized colors. The current
 extension adds gold-purple spiral lighting, grounded speed selection, a demo

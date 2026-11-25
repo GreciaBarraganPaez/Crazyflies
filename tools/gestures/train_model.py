@@ -13,6 +13,8 @@ performance estimate, collect data from different people/sessions.
 from __future__ import annotations
 
 import argparse
+import hashlib
+import json
 from pathlib import Path
 
 import joblib
@@ -28,24 +30,25 @@ from sklearn.svm import SVC
 import sys
 PROJECT_ROOT=Path(__file__).resolve().parents[2]
 sys.path.insert(0,str(PROJECT_ROOT))
-from app.gesture_features import FEATURE_COLUMNS
+from app.gesture_features import FEATURE_COLUMNS, PAIR_FEATURE_COLUMNS, PAIR_NORMALIZATION
+from simulation.core.formation_registry import FORMATIONS
 
 
-def load_data(directory: Path) -> pd.DataFrame:
+def load_data(directory: Path, feature_columns=FEATURE_COLUMNS) -> pd.DataFrame:
     paths = sorted(directory.rglob("*.csv"))
     if not paths:
-        raise SystemExit(f"No CSV files found under {directory}. Expected data/landmarks/p01/palm.csv etc.")
+        raise SystemExit(f"No CSV files found under {directory}. Record samples first.")
     frames = []
-    needed = {"label", "person_id", "session_id", *FEATURE_COLUMNS}
+    needed = {"label", "person_id", "session_id", *feature_columns}
     for path in paths:
         frame = pd.read_csv(path)
         missing = needed - set(frame.columns)
         if missing:
             raise SystemExit(f"{path}: missing columns: {', '.join(sorted(missing))}")
-        frame = frame.dropna(subset=["label", "person_id", "session_id", *FEATURE_COLUMNS]).copy()
+        frame = frame.dropna(subset=["label", "person_id", "session_id", *feature_columns]).copy()
         if len(frame):
-            frame[FEATURE_COLUMNS] = frame[FEATURE_COLUMNS].apply(pd.to_numeric, errors="coerce")
-            frame = frame.replace([np.inf, -np.inf], np.nan).dropna(subset=FEATURE_COLUMNS)
+            frame[feature_columns] = frame[feature_columns].apply(pd.to_numeric, errors="coerce")
+            frame = frame.replace([np.inf, -np.inf], np.nan).dropna(subset=feature_columns)
             frames.append(frame)
     if not frames:
         raise SystemExit("The CSV files contain no valid samples.")
@@ -75,24 +78,46 @@ def find_group_split(y, groups, test_size=0.25):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--data", type=Path, default=PROJECT_ROOT/"data/landmarks")
+    parser.add_argument("--two-hands", action="store_true", help="Train a joint two-hand model")
+    parser.add_argument("--data", type=Path)
     parser.add_argument("--mode", choices=("auto", "person", "session", "random"), default="auto")
-    parser.add_argument("--model", type=Path, default=PROJECT_ROOT/"models/gesture_svm.joblib")
-    parser.add_argument("--reports", type=Path, default=PROJECT_ROOT/"reports")
+    parser.add_argument("--model", type=Path)
+    parser.add_argument("--reports", type=Path)
+    parser.add_argument("--labels", nargs='+', help='Optional explicit label subset; other recordings remain untouched')
+    parser.add_argument('--test-size',type=float,default=.25,help='Fraction of independent groups (or frames in random mode) held out')
     parser.add_argument(
         "--mirror-augment", action="store_true",
         help="Add x-mirrored copies to the training samples to help with opposite-hand gestures.",
     )
     args = parser.parse_args()
+    if not 0 < args.test_size < 1: parser.error('--test-size must be between 0 and 1')
+    if args.two_hands and args.mirror_augment:
+        parser.error("--mirror-augment is only supported for single-hand samples")
+    feature_columns = PAIR_FEATURE_COLUMNS if args.two_hands else FEATURE_COLUMNS
+    args.data = args.data or PROJECT_ROOT / "data" / (
+        "landmarks_two_hands" if args.two_hands else "landmarks"
+    )
+    args.model = args.model or PROJECT_ROOT / "models" / (
+        "gesture_svm_two_hands.joblib" if args.two_hands else "gesture_svm.joblib"
+    )
+    args.reports = args.reports or PROJECT_ROOT / (
+        "reports/two_hands" if args.two_hands else "reports"
+    )
 
-    data = load_data(args.data)
+    data = load_data(args.data, feature_columns)
+    if args.labels:
+        data = data[data['label'].isin(args.labels)].copy()
+        missing = set(args.labels)-set(data['label'])
+        if missing: parser.error('No valid samples for: '+', '.join(sorted(missing)))
     print("\nSamples per class:")
     print(data["label"].value_counts().sort_index().to_string())
     print(f"\nParticipants: {data['person_id'].nunique()}; sessions: {data[['person_id', 'session_id']].drop_duplicates().shape[0]}")
 
-    X = data[FEATURE_COLUMNS].to_numpy(dtype=np.float32)
+    X = data[feature_columns].to_numpy(dtype=np.float32)
     y = data["label"].astype(str).to_numpy()
     counts = pd.Series(y).value_counts()
+    if args.two_hands and ("unknown" not in counts or set(counts.index) - {*FORMATIONS, "unknown"}):
+        raise SystemExit("Two-hand training labels must be formation names plus an unknown class.")
     if len(counts) < 2:
         raise SystemExit("Need at least two different gestures before training.")
     if (counts < 4).any():
@@ -110,12 +135,12 @@ def main():
 
     try:
         if mode == "person":
-            train_idx, test_idx = find_group_split(y, data["person_id"].astype(str).to_numpy())
+            train_idx, test_idx = find_group_split(y, data["person_id"].astype(str).to_numpy(),args.test_size)
         elif mode == "session":
-            train_idx, test_idx = find_group_split(y, session_groups)
+            train_idx, test_idx = find_group_split(y, session_groups,args.test_size)
         else:
             train_idx, test_idx = train_test_split(
-                np.arange(len(y)), test_size=0.25, random_state=42, stratify=y
+                np.arange(len(y)), test_size=args.test_size, random_state=42, stratify=y
             )
     except ValueError as exc:
         raise SystemExit(f"Cannot create {mode} split: {exc}") from exc
@@ -145,6 +170,9 @@ def main():
     evaluation_model = classifier()
     evaluation_model.fit(train_X, train_y)
     predicted = evaluation_model.predict(X[test_idx])
+    live_probabilities = evaluation_model.predict_proba(X[test_idx])
+    live_predicted = np.array([str(evaluation_model.classes_[int(row.argmax())]) if row.max() >= .8 else 'unknown'
+                               for row in live_probabilities])
     labels = sorted(set(y))
     accuracy = accuracy_score(y[test_idx], predicted)
     report = classification_report(y[test_idx], predicted, labels=labels, zero_division=0)
@@ -200,10 +228,21 @@ def main():
     joblib.dump({
         "model": final_model,
         "classes": labels,
-        "feature_columns": FEATURE_COLUMNS,
-        "normalization": "wrist-origin/wrist-to-middle-mcp-distance-v1",
+        "feature_columns": feature_columns,
+        "normalization": PAIR_NORMALIZATION if args.two_hands else "wrist-origin/wrist-to-middle-mcp-distance-v1",
         "mirrored_training": args.mirror_augment,
     }, args.model)
+    evaluation = dict(split=mode, labels=labels, accuracy=float(accuracy),
+        per_class=classification_report(y[test_idx],predicted,labels=labels,zero_division=0,output_dict=True),
+        live_threshold=.8, live_accuracy=float(accuracy_score(y[test_idx],live_predicted)),
+        live_per_class=classification_report(y[test_idx],live_predicted,labels=labels,zero_division=0,output_dict=True),
+        samples={str(k):int(v) for k,v in counts.items()},
+        train_sessions=sorted(set(session_groups[train_idx])),
+        test_sessions=sorted(set(session_groups[test_idx])),
+        feature_columns=feature_columns,
+        normalization=PAIR_NORMALIZATION if args.two_hands else 'wrist-origin/wrist-to-middle-mcp-distance-v1',
+        model_sha256=hashlib.sha256(args.model.read_bytes()).hexdigest())
+    (args.reports/'evaluation.json').write_text(json.dumps(evaluation,indent=2)+'\n',encoding='utf-8')
     print(f"Saved model: {args.model}")
     print(f"Saved evaluation: {args.reports / 'evaluation.txt'}")
     print(f"Saved confusion matrix: {args.reports / 'confusion_matrix.png'}")

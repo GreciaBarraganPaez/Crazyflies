@@ -6,7 +6,8 @@ KNOWN = {'one', 'peace', 'three', 'ok', 'palm', 'fist'}
 class StableGestureGate:
     """Send once per sustained label; require a different/neutral label before retrigger."""
 
-    def __init__(self, min_hold=0.7, cooldown=1.5):
+    def __init__(self, min_hold=0.7, cooldown=1.5, known=None):
+        self.known = frozenset(KNOWN if known is None else known)
         self.min_hold = min_hold
         self.cooldown = cooldown
         self.candidate = None
@@ -14,14 +15,15 @@ class StableGestureGate:
         self.latched = None
         self.last_sent = -float('inf')
 
-    def accept(self, label, now):
-        if label not in KNOWN:
+    def accept(self, label, now, *, source=None):
+        if label not in self.known:
             self.candidate = None
             self.start = None
             self.latched = None
             return None
-        if label != self.candidate:
-            self.candidate = label
+        candidate = (label, source)
+        if candidate != self.candidate:
+            self.candidate = candidate
             self.start = now
         if self.latched == label:
             return None

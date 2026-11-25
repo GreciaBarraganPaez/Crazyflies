@@ -36,7 +36,7 @@ def get_color(index: int, palette: str):
 
 
 class DroneMarkers(Node):
-    def __init__(self, palette='auto', show_labels=False, radius=0.20):
+    def __init__(self, palette='auto', show_labels=False, radius=0.20, marker_qos=10):
         super().__init__('swarmgesture_drone_markers')
         self.palette = palette
         self.show_labels = show_labels
@@ -46,7 +46,7 @@ class DroneMarkers(Node):
         if palette=='auto':
             self.color_buffer=Buffer(node=self)
             self.color_listener=TransformListener(self.color_buffer,self)
-        self.publisher = self.create_publisher(MarkerArray, '/swarmgesture/markers', 10)
+        self.publisher = self.create_publisher(MarkerArray, '/swarmgesture/markers', marker_qos)
         # TF is read only to select colors. Positions remain frame-locked and
         # continue following RViz's own TF/render clock at full motion rate.
         self.timer = self.create_timer(.05 if palette=='auto' else 1.0, self.publish_markers)
@@ -115,6 +115,8 @@ class DroneMarkers(Node):
             markers.markers.append(self.make_marker(name, i, color, 'drone'))
             if self.show_labels:
                 markers.markers.append(self.make_marker(name, i, (1., 1., 1.), 'label'))
+        if hasattr(self, 'decorate_markers'):
+            self.decorate_markers(markers)
         self.publisher.publish(markers)
 
 

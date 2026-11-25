@@ -3,7 +3,7 @@
 param(
     [ValidateSet('start', 'ros', 'bridge', 'markers', 'webcam', 'menu')]
     [string]$Role = 'start',
-    [ValidateSet('animations', 'heart', 'static', 'snake', 'snake-player')]
+    [ValidateSet('animations', 'heart', 'static', 'snake', 'snake-player', 'hub')]
     [string]$FormationMode = 'animations',
     [ValidateSet('physics', 'preview')]
     [string]$SimulationProfile = 'preview',
@@ -34,11 +34,21 @@ function Test-WSLg {
     if (($socketStatus -ne 0) -or ($displayValue -ne ':0')) {
         throw 'WSLg display configuration is unexpected. Close the windows and use WSL recovery in SwarmGesture-Tools.cmd.'
     }
-    # A stale socket can exist even when WSLg cannot accept connections.
-    & wsl.exe -d $Distribution -- timeout 8 xdpyinfo -display ':0' 2>$null | Out-Null
+    & wsl.exe -d $Distribution -- which xdpyinfo 2>$null | Out-Null
     if ($LASTEXITCODE -ne 0) {
-        throw 'WSLg is not accepting display connections, so RViz cannot open. Stop the project, run wsl --shutdown, then reopen your usual SwarmGesture launcher.'
+        throw 'The WSLg diagnostic xdpyinfo is missing. Install x11-utils in SwarmGesture-Ubuntu, then retry.'
     }
+    # A stale socket can exist even when WSLg cannot accept connections.
+    # Give cold-start graphics time to initialize before recommending recovery.
+    for ($attempt = 1; $attempt -le 3; $attempt++) {
+        & wsl.exe -d $Distribution -- timeout 8 xdpyinfo -display ':0' 2>$null | Out-Null
+        if ($LASTEXITCODE -eq 0) { return }
+        if ($attempt -lt 3) {
+            Write-Host "Waiting for WSLg display connections (attempt $attempt of 3)..." -ForegroundColor Yellow
+            Start-Sleep -Seconds 2
+        }
+    }
+    throw 'WSLg did not accept display connections after three attempts. Stop the project, then use SwarmGesture-Tools.cmd option 6 to recover graphics. Recovery stops all WSL programs, including Docker. For a run without RViz, use this launcher with -NoRviz.'
 }
 
 function Run-UbuntuScript([string]$ScriptName) {
@@ -57,8 +67,10 @@ function Run-UbuntuScript([string]$ScriptName) {
         & wsl.exe -d $Distribution -- bash $linuxScript $FormationMode
     } elseif ($ScriptName -eq 'start_ros.sh') {
         $rvizValue = if ($NoRviz) { 'False' } else { 'True' }
-        $sceneValue = if ($FormationMode -in @('snake','snake-player')) { $FormationMode } else { 'formations' }
+        $sceneValue = if ($FormationMode -in @('snake','snake-player','hub')) { $FormationMode } else { 'formations' }
         & wsl.exe -d $Distribution -- bash $linuxScript $SimulationProfile $rvizValue $sceneValue
+    } elseif ($ScriptName -eq 'start_markers.sh' -and $FormationMode -eq 'hub') {
+        & wsl.exe -d $Distribution -- bash $linuxScript hub
     } else {
         & wsl.exe -d $Distribution -- bash $linuxScript
     }
@@ -70,39 +82,47 @@ function Run-UbuntuScript([string]$ScriptName) {
 switch ($Role) {
     'menu' {
         Write-Host 'SwarmGesture optional tools' -ForegroundColor Cyan
-        Write-Host '1. Start formations (normal preview)'
+        Write-Host '1. Start unified gesture hub (formations / Snake / follow)'
         Write-Host '2. Start automatic Snake animation'
         Write-Host '3. Start hand-controlled Snake game'
         Write-Host '4. Start physics simulation'
         Write-Host '5. Restart only a stopped bridge'
         Write-Host '6. Recover WSL graphics (stops all WSL programs; confirmation follows)'
+        Write-Host '7. Start standalone formations (previous controls)'
+        Write-Host '8. Gesture lab (record / evaluate / preview custom poses)'
         Write-Host '0. Exit'
         $selection = Read-Host 'Choose an option'
         switch ($selection) {
-            '1' { & $PSCommandPath -Role start }
+            '1' { & $PSCommandPath -Role start -FormationMode hub }
             '2' { & $PSCommandPath -Role start -FormationMode snake }
             '3' { & $PSCommandPath -Role start -FormationMode snake-player }
             '4' { & $PSCommandPath -Role start -SimulationProfile physics }
             '5' {
                 Write-Host 'Land and stop the old bridge with Ctrl+C first.'
-                Write-Host '1. Formations   2. Automatic Snake   3. Hand Snake'
+                Write-Host '1. Formations   2. Automatic Snake   3. Hand Snake   4. Unified hub'
                 $bridgeMode = Read-Host 'Bridge mode'
                 switch ($bridgeMode) {
                     '1' { $FormationMode = 'animations' }
                     '2' { $FormationMode = 'snake' }
                     '3' { $FormationMode = 'snake-player' }
+                    '4' { $FormationMode = 'hub' }
                     default { Write-Host 'No bridge started.'; return }
                 }
                 Launch-Window 'bridge'
             }
             '6' { & (Join-Path $PSScriptRoot 'Start-SwarmGesture-Clean.cmd') }
+            '7' { & $PSCommandPath -Role start -FormationMode animations }
+            '8' {
+                Set-Location -LiteralPath $ProjectRoot
+                & python tools/gestures/gesture_lab.py
+            }
             '0' { return }
             default { Write-Host 'No action selected.' }
         }
     }
     'start' {
-        if ($FormationMode -in @('snake','snake-player') -and $SimulationProfile -ne 'preview') {
-            throw 'Snake currently supports only the ideal preview profile.'
+        if ($FormationMode -in @('snake','snake-player','hub') -and $SimulationProfile -ne 'preview') {
+            throw 'Snake and the gesture hub support only the ideal preview profile.'
         }
         $required = @(
             'simulation\config\crazyflies.yaml',
@@ -149,6 +169,17 @@ switch ($Role) {
                 'simulation\scenes\play_snake.py','simulation\runtime\play_snake.py',
                 'simulation\config\snake-player.yaml','simulation\config\snake-player.rviz','simulation\launch\start_play_snake_markers.sh')
         }
+        if ($FormationMode -eq 'hub') {
+            $required += @('app\hub_input.py','app\hub_link.py','app\hand_commands.py',
+                'simulation\controllers\hub_controller.py','simulation\controllers\hand_follow_controller.py',
+                'simulation\controllers\play_snake_controller.py','simulation\servers\hub_server.py',
+                'simulation\runtime\hub_snake.py','simulation\runtime\hand_follow.py',
+                'simulation\runtime\hub_app.py','simulation\tools\hub_console.py',
+                'simulation\scenes\hub_snake.py','simulation\core\hub_protocol.py',
+                'simulation\core\preview_client.py',
+                'simulation\core\follow_motion.py','simulation\core\fleet_subset.py',
+                'simulation\visualization\hub_markers.py','simulation\config\hub.rviz')
+        }
         foreach ($relativePath in $required) {
             $fullPath = Join-Path $ProjectRoot $relativePath
             if (-not (Test-Path -LiteralPath $fullPath)) {
@@ -164,8 +195,8 @@ switch ($Role) {
 
         $fleetCount = if ($FormationMode -eq 'snake-player') { 8 } else { 19 }
         Write-Host "Starting SwarmGesture ($fleetCount drones, formation mode=$FormationMode, profile=$SimulationProfile, simulation only)..."
-        Test-WSLg
-        & wsl.exe -d $Distribution -- pgrep -f '^(/usr/bin/python3 /opt/ros/jazzy/lib/crazyflie_sim/crazyflie_server|/usr/bin/python3 .*/(preview_server|snake_preview_server|play_snake_server)\.py|(/usr/bin/python3|python3) -m simulation\.servers\.(preview_server|snake_preview_server|play_snake_server))( |$)' | Out-Null
+        if (-not $NoRviz) { Test-WSLg }
+        & wsl.exe -d $Distribution -- pgrep -f '^(/usr/bin/python3 /opt/ros/jazzy/lib/crazyflie_sim/crazyflie_server|/usr/bin/python3 .*/(preview_server|snake_preview_server|play_snake_server|hub_server)\.py|(/usr/bin/python3|python3) -m simulation\.servers\.(preview_server|snake_preview_server|play_snake_server|hub_server))( |$)' | Out-Null
         if ($LASTEXITCODE -eq 0) {
             Write-Host 'SwarmGesture is already running. Reuse the open terminals.' -ForegroundColor Yellow
             Write-Host 'For a full restart: land, stop the bridge, then stop ROS, markers and webcam before launching again.'
@@ -180,6 +211,11 @@ switch ($Role) {
         Start-Sleep -Seconds 2
         Launch-Window 'webcam'
         Write-Host 'Opened four terminals.'
+        if ($FormationMode -eq 'hub') {
+            Write-Host 'Click the webcam and press E; release hands briefly, then 1=formations, 2=Snake, 3=follow.'
+            Write-Host 'Two index fingers held 1 second arms; release, then one finger takes off. Two fists held 1.2 seconds lands and opens the menu.'
+            return
+        }
         Write-Host "1. In the BRIDGE terminal, wait for 'Listening on UDP' and enter: a"
         Write-Host '2. Click the webcam window and press E to enable gesture sending.'
         Write-Host '3. Use x + Enter in the bridge terminal to land. Ctrl+C stops each program.'
@@ -192,6 +228,7 @@ switch ($Role) {
     }
     'bridge' {
         $Host.UI.RawUI.WindowTitle = "SwarmGesture 2 - Gesture Bridge ($FormationMode)"
+        if ($FormationMode -eq 'hub') { $Host.UI.RawUI.WindowTitle = 'SwarmGesture 2 - Hub Status Console' }
         Write-Host "Formation mode: $FormationMode (animations = heart + sine + spiral + moon + 3D helix; heart = heart only; static = all static)." -ForegroundColor Cyan
         Write-Host "When 'Listening on UDP' appears, type a and press Enter." -ForegroundColor Cyan
         Write-Host 'Use x + Enter to return to grid and land.' -ForegroundColor Cyan
@@ -205,6 +242,10 @@ switch ($Role) {
         if ($FormationMode -eq 'snake-player') {
             Write-Host 'Hand Snake: 8 drones, one snake. Peace=start; point one finger and move hand left/right/up/down.' -ForegroundColor Cyan
             Write-Host 'Fist=grid; palm=land. Steer early: smooth turns are planned ahead.' -ForegroundColor Cyan
+        }
+        if ($FormationMode -eq 'hub') {
+            Write-Host 'Unified hub: E in webcam, release hands, then 1/2/3 to choose a mode.' -ForegroundColor Cyan
+            Write-Host 'Two index fingers=arm; one=takeoff. Two fists=land and ground menu.' -ForegroundColor Cyan
         }
         Run-UbuntuScript 'start_bridge.sh'
     }
@@ -230,6 +271,8 @@ switch ($Role) {
         Write-Host "Sending to WSL at $WSL_IP" -ForegroundColor Cyan
         Write-Host 'Click inside the camera window and press E to enable sending.' -ForegroundColor Cyan
         $senderArgs = @('-m','app.gesture_sender','--model','models/gesture_svm_mirrored.joblib','--send','--host',$WSL_IP)
+        if ($FormationMode -eq 'hub') { $senderArgs += @('--hub','--hub-hosts') + $ipv4 }
+        if ($FormationMode -eq 'animations' -and $SimulationProfile -eq 'preview') { $senderArgs += '--two-hands' }
         if ($FormationMode -eq 'snake-player') { $senderArgs += '--snake-player' }
         & python @senderArgs
         if ($LASTEXITCODE -ne 0) {

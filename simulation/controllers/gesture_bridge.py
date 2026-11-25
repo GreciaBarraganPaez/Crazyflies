@@ -232,7 +232,7 @@ class SimulationController:
                     self.waiting_for_grid = True
                 return
             self.state = 'ready'
-            print('Grid return completed' + (' (TF positions verified).' if self.grid_arrived else ' (timing only).'), flush=True)
+            print('Grid return completed' + (' (positions verified).' if self.grid_arrived else ' (timing only).'), flush=True)
             if self.land_after_grid:
                 self.land_after_grid = False
                 self._issue_land(now)

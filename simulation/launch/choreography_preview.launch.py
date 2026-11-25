@@ -20,8 +20,8 @@ CONFIG_DIR=PROJECT_ROOT/'simulation'/'config'
 
 def setup(context):
     scene=LaunchConfiguration('scene').perform(context)
-    if scene not in ('formations','snake','snake-player'):raise ValueError('Unknown preview scene')
-    server={'formations':'preview_server','snake':'snake_preview_server','snake-player':'play_snake_server'}[scene]
+    if scene not in ('formations','snake','snake-player','hub'):raise ValueError('Unknown preview scene')
+    server={'formations':'preview_server','snake':'snake_preview_server','snake-player':'play_snake_server','hub':'hub_server'}[scene]
     share = Path(get_package_share_directory('crazyflie'))
     robot_file=CONFIG_DIR/'snake-player.yaml' if scene=='snake-player' else LaunchConfiguration('crazyflies_yaml_file').perform(context)
     with open(robot_file) as source:
@@ -31,6 +31,7 @@ def setup(context):
     description = Path(get_package_share_directory('crazyflie_description')) / 'urdf' / 'crazyflie_description.urdf'
     params['robot_description'] = description.read_text()
     params['sim'].update(backend='none', controller='none', max_dt=0.02)
+    if scene=='hub':params['swarmgesture.hub_port']=int(LaunchConfiguration('hub_port').perform(context))
     return [
         Node(executable=sys.executable, arguments=['-m','simulation.servers.'+server], cwd=str(PROJECT_ROOT),
              name='crazyflie_server', output='screen', parameters=[robots, params]),
@@ -44,6 +45,7 @@ def setup(context):
 def generate_launch_description():
     return LaunchDescription([
         DeclareLaunchArgument('scene',default_value='formations'),
+        DeclareLaunchArgument('hub_port',default_value='5055'),
         DeclareLaunchArgument('crazyflies_yaml_file',
                               default_value=str(CONFIG_DIR / 'crazyflies.yaml')),
         DeclareLaunchArgument('rviz', default_value='True'),

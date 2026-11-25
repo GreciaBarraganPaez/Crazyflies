@@ -1,0 +1,19 @@
+{
+  "result": "passed",
+  "modes": [
+    "formations",
+    "snake",
+    "follow"
+  ],
+  "actual_drones": 19,
+  "snake_drones": 8,
+  "snake_maximum_members": 8,
+  "follow_drones": 1,
+  "ground_verified_between_modes": true,
+  "unused_drones_stayed_grounded": true,
+  "minimum_center_spacing_m": 0.5504469371262178,
+  "follow_x_range_m": 4.301036477088928,
+  "tracking_loss_speed_m_s": 0.0004929157468873808,
+  "missed_snake_joins": 0,
+  "simulated_seconds": 121.97999999999287
+}

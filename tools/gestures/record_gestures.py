@@ -7,8 +7,7 @@ Examples (from repository root):
 R: toggle recording (one sample every --interval seconds)
 Q/Esc: quit
 
-No video or photographs are saved: only normalized 63-dimensional vectors
-plus a few metadata columns. One hand is used per frame.
+Only normalized landmarks and metadata are saved.
 """
 
 from __future__ import annotations
@@ -27,22 +26,39 @@ from mediapipe.tasks.python import vision
 import sys
 PROJECT_ROOT=Path(__file__).resolve().parents[2]
 sys.path.insert(0,str(PROJECT_ROOT))
-from app.gesture_features import FEATURE_COLUMNS, normalize_landmarks
+from app.gesture_features import (
+    FEATURE_COLUMNS, PAIR_FEATURE_COLUMNS, normalize_hand_pair, normalize_landmarks,
+)
+from app.hand_commands import SINGLE_POSES
+from simulation.core.formation_registry import FORMATIONS
+from tools.gestures.capture_plan import CapturePlan
 
-LABELS = ("palm", "fist", "one", "peace", "three", "ok", "unknown")
-COLUMNS = ["label", "person_id", "session_id", "handedness", "captured_utc", *FEATURE_COLUMNS]
+LABELS = (*sorted(SINGLE_POSES), "unknown")
+PENDING_PAIR_LABELS = ("interlocking_circles",)
+METADATA_COLUMNS = ["label", "person_id", "session_id", "handedness", "captured_utc"]
 
 
 def arguments():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--label", required=True, choices=LABELS)
+    parser.add_argument("--label", required=True, help="Pose label, or formation name in two-hand mode")
+    parser.add_argument("--two-hands", action="store_true", help="Record joint two-hand poses")
     parser.add_argument("--person", required=True, help="Anonymous participant ID, e.g. p01")
-    parser.add_argument("--session", default="s01", help="Session ID for grouping related frames")
+    parser.add_argument("--session", help="Session ID; guided recordings generate a fresh ID by default")
+    parser.add_argument("--guided", action="store_true", help="Guide a formation pose and negative examples in one two-hand session")
     parser.add_argument("--camera", type=int, default=0)
     parser.add_argument("--interval", type=float, default=0.4, help="Seconds between saved frames")
     parser.add_argument("--model", default=str(PROJECT_ROOT/"models/hand_landmarker.task"), help="MediaPipe .task model path")
-    parser.add_argument("--output", default=None, help="Optional CSV path; otherwise data/landmarks/<person>/<label>.csv")
+    parser.add_argument("--output", default=None, help="Optional CSV path")
     args = parser.parse_args()
+    if args.guided:
+        args.two_hands = True
+        if args.label not in FORMATIONS or args.output:
+            parser.error('--guided needs a formation label and uses the default dataset paths')
+    if args.session is None:
+        args.session = datetime.now(timezone.utc).strftime('capture-%Y%m%dT%H%M%S%f') if args.guided else 's01'
+    labels = (*FORMATIONS, *PENDING_PAIR_LABELS, "unknown") if args.two_hands else LABELS
+    if args.label not in labels:
+        parser.error(f"--label must be one of: {', '.join(labels)}")
     if args.interval <= 0:
         parser.error("--interval must be greater than zero")
     if not args.person.strip() or not args.session.strip():
@@ -50,11 +66,11 @@ def arguments():
     return args
 
 
-def append_sample(path: Path, row: dict):
+def append_sample(path: Path, row: dict, columns):
     path.parent.mkdir(parents=True, exist_ok=True)
     is_new = not path.exists() or path.stat().st_size == 0
     with path.open("a", newline="", encoding="utf-8") as f:
-        writer = csv.DictWriter(f, fieldnames=COLUMNS)
+        writer = csv.DictWriter(f, fieldnames=columns)
         if is_new:
             writer.writeheader()
         writer.writerow(row)
@@ -62,6 +78,12 @@ def append_sample(path: Path, row: dict):
 
 def main():
     args = arguments()
+    hand_count = 2 if args.two_hands else 1
+    feature_columns = PAIR_FEATURE_COLUMNS if args.two_hands else FEATURE_COLUMNS
+    columns = [*METADATA_COLUMNS, *feature_columns]
+    dataset = "landmarks_two_hands" if args.two_hands else "landmarks"
+    if args.label in PENDING_PAIR_LABELS:
+        dataset = "landmarks_two_hands_pending"
     model = Path(args.model)
     if not model.is_file():
         raise SystemExit(
@@ -70,13 +92,21 @@ def main():
     outfile = (
         Path(args.output)
         if args.output
-        else PROJECT_ROOT / "data" / "landmarks" / args.person / f"{args.label}.csv"
+        else PROJECT_ROOT / "data" / dataset / args.person / f"{args.label}.csv"
     )
+    plan = CapturePlan(args.label, args.interval) if args.guided else None
+    def output_for(label): return outfile.with_name(label+'.csv') if plan else outfile
+    paths = [output_for(args.label), output_for('unknown')] if plan else [outfile]
+    for path in paths:
+        if path.is_file() and path.stat().st_size:
+            with path.open(newline="", encoding="utf-8") as f:
+                if next(csv.reader(f), None) != columns:
+                    raise SystemExit(f"Incompatible CSV header in {path}. Choose a different output path.")
 
     opts = vision.HandLandmarkerOptions(
         base_options=mp_python.BaseOptions(model_asset_path=str(model)),
         running_mode=vision.RunningMode.VIDEO,
-        num_hands=1,
+        num_hands=hand_count,
         min_hand_detection_confidence=0.5,
         min_tracking_confidence=0.5,
     )
@@ -91,6 +121,8 @@ def main():
     last_timestamp_ms = -1
 
     print(f"Label: {args.label} | participant: {args.person} | file: {outfile}")
+    print(f'Session: {args.session}')
+    if plan: print('Guided capture: R starts a 3-second countdown; N advances a completed step. No drone commands are sent.')
     print("R = start/pause, Q/Esc = quit. Move/rotate hand slightly to diversify samples.")
     try:
         with vision.HandLandmarker.create_from_options(opts) as detector:
@@ -110,41 +142,61 @@ def main():
 
                 if hands:
                     h, w = image_bgr.shape[:2]
-                    for lm in hands[0]:
-                        cv2.circle(image_bgr, (int(lm.x * w), int(lm.y * h)), 3, (0, 255, 0), -1)
-                    if recording and now - last_capture >= args.interval:
+                    for hand in hands:
+                        for lm in hand:
+                            cv2.circle(image_bgr, (int(lm.x * w), int(lm.y * h)), 3, (0, 255, 0), -1)
+                    capture = (plan.recording and not plan.complete and now >= plan.ready_at) if plan else recording
+                    if len(hands) == hand_count and capture and now - last_capture >= args.interval:
                         try:
-                            features = normalize_landmarks(hands[0])
+                            features = (
+                                normalize_hand_pair(hands) if args.two_hands else normalize_landmarks(hands[0])
+                            )
                         except ValueError:
                             pass
                         else:
-                            handedness = "unknown"
-                            if result.handedness and result.handedness[0]:
+                            capture_label = plan.accept(now, True) if plan else args.label
+                            if capture_label is None: continue
+                            handedness = "both" if args.two_hands else "unknown"
+                            if not args.two_hands and result.handedness and result.handedness[0]:
                                 handedness = result.handedness[0][0].category_name
                             row = {
-                                "label": args.label,
+                                "label": capture_label,
                                 "person_id": args.person,
                                 "session_id": args.session,
                                 "handedness": handedness,
                                 "captured_utc": datetime.now(timezone.utc).isoformat(),
-                                **dict(zip(FEATURE_COLUMNS, map(float, features))),
+                                **dict(zip(feature_columns, map(float, features))),
                             }
-                            append_sample(outfile, row)
+                            append_sample(output_for(capture_label), row, columns)
                             saved += 1
                             last_capture = now
 
-                state = "RECORDING" if recording else "PAUSED"
-                cv2.putText(image_bgr, f"{args.label} | {state} | saved: {saved}",
+                active_recording = plan.recording if plan else recording
+                state = "RECORDING" if active_recording else "PAUSED"
+                if active_recording and len(hands) != hand_count:
+                    state = f"WAITING FOR {hand_count} HANDS"
+                display_label = plan.step.label if plan and not plan.done else args.label
+                cv2.putText(image_bgr, f"{display_label} | {state} | saved: {saved}",
                             (10, 32), cv2.FONT_HERSHEY_SIMPLEX, 0.7, (0, 200, 0), 2)
                 cv2.putText(image_bgr, "R: record/pause | Q/Esc: exit",
                             (10, 62), cv2.FONT_HERSHEY_SIMPLEX, 0.6, (255, 255, 255), 2)
+                if plan:
+                    hint = 'Session complete. Q to exit; record another session after a break.' if plan.done else plan.step.hint
+                    progress = 'DONE' if plan.done else f'Step {plan.index+1}/{len(plan.steps)} | {plan.step.label}: {plan.counts[plan.index]}/{plan.step.samples}'
+                    if not plan.done and plan.recording and now < plan.ready_at:
+                        progress += f' | starts in {max(1,int(plan.ready_at-now)+1)}'
+                    if plan.complete and not plan.done: progress += ' | N for next step'
+                    cv2.putText(image_bgr,progress,(10,100),cv2.FONT_HERSHEY_SIMPLEX,.55,(0,220,255),1)
+                    cv2.putText(image_bgr,hint,(10,130),cv2.FONT_HERSHEY_SIMPLEX,.45,(255,255,255),1)
                 cv2.imshow("SwarmGesture â€” record landmarks", image_bgr)
                 key = cv2.waitKey(1) & 0xFF
                 if key in (27, ord("q"), ord("Q")):
                     break
                 if key in (ord("r"), ord("R")):
-                    recording = not recording
+                    if plan: plan.toggle(now)
+                    else: recording = not recording
                     last_capture = -float("inf")
+                if plan and key in (ord('n'),ord('N')): plan.advance()
     finally:
         cam.release()
         cv2.destroyAllWindows()

@@ -6,6 +6,8 @@ with the existing firmware/Python paths available.
 
 | Module | Scope |
 | --- | --- |
+| `check_hub` | Own native simulator: formation/Snake/follow switching, grounded spare drones and tracking loss; domain 90 |
+| `check_hub_transport` | Own real launch/console/markers: acknowledged UDP commands, scoped takeoff and measured landing; domain 91 |
 | `check_blended_preview` | Current five-formation preview, smooth changes, colors and landing; isolated ROS domain 88 |
 | `check_continuous_backend` | Isolated firmware objects: entry/loop/stop phases for all formations and speed bounds |
 | `check_heart_backend` | Retained stepped heart/wave and resting-route firmware checks for the fallback |

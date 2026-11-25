@@ -4,6 +4,10 @@ For normal use, start **Start-SwarmGesture.cmd** in the project root.
 Use **SwarmGesture-Tools.cmd** for games, physics and bridge restarts.
 You do not need to run the Python files individually.
 
+The root launcher now starts the [unified hub](../docs/hub.md): formations,
+playable Snake and one-drone hand following share a 19-drone simulator. Mode
+switches happen only through a verified ground menu, with unused drones grounded.
+
 ## What each folder contains
 
 | Folder | Purpose | When to look here |
@@ -18,7 +22,7 @@ You do not need to run the Python files individually.
 | `config/` | Fleet YAML files and saved RViz views | Drone counts or camera/display setup |
 | `launch/` | Bash startup scripts and the ROS launch description | Startup problems |
 | `tools/` | Fleet configuration generator and manual UDP sender | Deliberate setup/diagnostic tasks |
-| `tests/` | Fifteen focused offline test files plus shared fake-fleet helpers | Development checks; not normal startup |
+| `tests/` | Focused offline tests plus shared fake-fleet helpers | Development checks; not normal startup |
 | `checks/` | ROS/firmware integration and marker checks | Deeper validation; not normal startup |
 
 The root `__init__.py` only identifies this as a Python package. Generated
@@ -28,6 +32,7 @@ The root `__init__.py` only identifies this as a Python package. Generated
 
 | Mode | Controller | Server | Marker publisher |
 | --- | --- | --- | --- |
+| Unified gesture hub (default) | `controllers/hub_controller.py` | `servers/hub_server.py` | `visualization/hub_markers.py` |
 | Normal formations | `controllers/smooth_animation_bridge.py` | `servers/preview_server.py` | `visualization/drone_markers.py` |
 | Automatic Snake animation | `controllers/snake_controller.py` | `servers/snake_preview_server.py` | `visualization/snake_markers.py` |
 | Hand-controlled Snake | `controllers/play_snake_controller.py` | `servers/play_snake_server.py` | `visualization/play_snake_markers.py` |
@@ -37,13 +42,14 @@ loop. `heart_animation_bridge.py` and `formation_animation_bridge.py` retain the
 stepped heart/wave behavior used by the physics fallback. They are still active
 dependencies, not unused copies. Their tests remain for that reason.
 
-Normal formations use nineteen drones. The playable Snake has its separate
-eight-drone configuration. Modes keep their existing controls and startup menu.
+Standalone formations use nineteen drones. Standalone playable Snake retains its
+eight-drone configuration. The hub scopes the active fleet to 19, 8 or 1 while
+keeping original ground-grid assignments. See [hub file responsibilities](../docs/hub.md#files-and-extension-points).
 
-## Why there are fifteen test files
+## Why tests are split into files
 
 Each file checks a different responsibility rather than mixing every behavior
-into one long script. Together they contain **108 tests**: motion/derivatives,
+into one long script. They cover motion/derivatives,
 complete-path spacing, controller transitions, gesture filtering, colors, demo
 controls and both games. Keeping them helps catch regressions when adding a
 formation or moving code. They are not loaded by the running simulation.
@@ -63,9 +69,9 @@ Normally use the root CMD files. If starting manually, run these from the
 **project root** in three separate WSL terminals:
 
 ```bash
-bash simulation/launch/start_ros.sh preview
-bash simulation/launch/start_bridge.sh animations
-bash simulation/launch/start_markers.sh
+bash simulation/launch/start_ros.sh preview True hub
+bash simulation/launch/start_bridge.sh hub
+bash simulation/launch/start_markers.sh hub
 ```
 
 Use `physics` instead of `preview` for the slower physics profile. Use scene

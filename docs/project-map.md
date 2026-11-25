@@ -7,7 +7,7 @@ Implementation files and optional utilities are grouped by purpose.
 
 | File/folder | What it does | Needed for everyday use? |
 | --- | --- | --- |
-| `Start-SwarmGesture.cmd` | Starts the normal nineteen-drone formation preview | Yes |
+| `Start-SwarmGesture.cmd` | Starts the shared formation/Snake/follow gesture hub | Yes |
 | `SwarmGesture-Tools.cmd` | Menu for games, physics, bridge restarts and WSL recovery | Optional |
 | `README.md` | Starting instructions and folder overview | Reference |
 | `requirements.txt` | Windows Python dependencies | Setup/maintenance |
@@ -41,10 +41,11 @@ provides their actions without requiring you to find the correct file.
 project root, checks required files/WSLg, opens the four terminals and selects
 the requested mode. The tools menu can restart the hand-game bridge too.
 
-Land and stop the existing programs before switching modes. WSL recovery retains
+In the hub, two fists lands and opens mode selection without restarting programs.
+Land and stop the existing programs before changing standalone launch profiles. WSL recovery retains
 its confirmation because it stops every WSL application, including Docker.
 
-## What the eight Python files do
+## What the Python modules do
 
 | New location | Purpose | Used by |
 | --- | --- | --- |
@@ -52,10 +53,14 @@ its confirmation because it stops every WSL application, including Docker.
 | `app/gesture_features.py` | Converts 21 landmarks into the same normalized 63 features used in training | Sender, recorder, trainer, prediction preview |
 | `app/gesture_gate.py` | Requires a stable gesture and suppresses repeated triggers | Sender |
 | `app/hand_steering.py` | Hand-position zones and debounce | Hand-game sender mode |
+| `app/hand_commands.py` | Existing pose combinations and single-hand command allowlist | Sender |
+| `app/hub_input.py`, `app/hub_link.py` | Global gestures, release barrier and acknowledged commands | Unified hub |
 | `tools/gestures/record_gestures.py` | Records labeled landmark CSV samples | Dataset collection |
 | `tools/gestures/train_model.py` | Trains/evaluates the SVM and writes reports/models | Model development |
 | `tools/gestures/predict_live.py` | Shows classifier predictions without sending drone commands | Recognition diagnostics |
 | `tools/gestures/hand_tracker.py` | Original landmark-only webcam demo | Tracking diagnostics |
+| `tools/gestures/gesture_lab.py` | Dataset readiness, candidate training, preview and reversible activation | Tools option 8 |
+| `tools/gestures/capture_plan.py` | Guided capture timing, step progress and labels | Recorder and offline checks |
 
 The last four tools are not needed to run formations. They remain useful for
 the AI project's training and evaluation work, so they were moved, not deleted.

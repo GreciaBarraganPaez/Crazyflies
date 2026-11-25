@@ -2,7 +2,10 @@
 
 Double-click **Start-SwarmGesture.cmd** in the repository root. It opens four
 terminals: ROS + RViz, gesture bridge, colored markers, and Windows webcam.
-The default is the fast **ideal-motion preview**, without physics.
+The root shortcut now selects the **unified gesture hub**, without physics.
+Use its [ground menu and global gestures](hub.md) to move between formations,
+playable Snake and hand following without reopening the terminals. The following
+formation controls also remain available in the standalone Tools option 7.
 
 Wait for **Listening on UDP** in the bridge, enter **a + Enter**, then click
 the webcam window and press **E** to enable gesture sending.
@@ -55,6 +58,11 @@ background live simulator.
 
 ## Restart after editing
 
+For the **hub**, the controller runs inside terminal 1's simulator. Land and stop
+all four programs before restarting after controller or motion edits. Terminal 2
+is a status console, so restarting it only restores that display. The table below
+applies to the retained standalone modes.
+
 | Change | Restart procedure |
 | --- | --- |
 | Bridge input/keyboard logic only | Land and verify grounded. Ctrl+C in terminal 2 and wait for Bridge stopped. Double-click **tools/launch/Restart-SwarmGesture-Bridge.cmd**. Keep ROS, markers, webcam open; arm again. |
@@ -76,6 +84,16 @@ the programs first. **tools/launch/Start-SwarmGesture-Clean.cmd** is a recovery 
 shuts down **all** WSL distributions, including unrelated Docker workloads.
 It is not needed for routine Python edits. ROS setup is sourced without Bash
 nounset, and all scripts use the named SwarmGesture-Ubuntu distribution.
+
+The launcher checks actual X11 connections up to three times to allow WSLg to
+finish starting. A socket alone does not prove the graphics server is responsive.
+If the check still fails, use the recovery menu above after stopping your work.
+To deliberately run without RViz, use the following from the project root; this
+skips the graphics check and still opens the simulation, bridge, markers and webcam:
+
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File tools/launch/Start-SwarmGesture.ps1 -FormationMode hub -NoRviz
+```
 
 ## Transitions and separation
 

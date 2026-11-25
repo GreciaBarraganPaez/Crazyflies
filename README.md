@@ -11,9 +11,27 @@ not been validated.
 
 ## Start
 
-Double-click **Start-SwarmGesture.cmd** in this folder. It opens the four demo
-terminals. Wait for **Listening on UDP** in the bridge, enter **a + Enter** to
-arm, then click the webcam window and press **E** to enable gesture sending.
+Double-click **Start-SwarmGesture.cmd** in this folder. It opens the four
+terminals for one shared **gesture hub**. Wait for **Listening on UDP**, click
+the webcam window and press **E**. Remove your hands briefly, then select:
+
+| Ground-menu gesture | Mode |
+| --- | --- |
+| One finger | Formations (19 drones) |
+| Two fingers / peace | Playable Snake (8 active drones) |
+| Three fingers | Hand following (1 active drone) |
+
+After selection, release your hands, hold **two index fingers** (one per hand)
+for 1 second to arm, then show **one finger** to take off. Hold **two fists for
+1.2 seconds** to land and return to the menu. Selection unlocks only after
+ground positions are verified. Palm lands within the current mode; unused drones
+stay grounded. See [all hub controls and architecture](docs/hub.md).
+
+Hand following maps a pointing hand's left/right/up/down movement to one drone
+in a bounded vertical plane. Losing the hand decelerates into a hover. Body
+tracking is a future extension.
+
+Inside **formations**, the existing commands remain:
 
 | Gesture | Action |
 | --- | --- |
@@ -23,6 +41,11 @@ arm, then click the webcam window and press **E** to enable gesture sending.
 | OK | Spiral rotates back and forth at constant size (8-second cycle) |
 | Fist | Return to airborne grid |
 | Open palm | Verified grid return, then landing |
+
+The formation preview also accepts **two peace signs for moon phases** and **two
+OK signs for the moving 3D helix** unless a custom two-hand classifier is loaded.
+In the hub, two fists land and open the menu. Hold formation poses for 0.7 seconds;
+see [two-hand controls and camera-only testing](docs/gesture-control.md#two-hand-formation-commands).
 
 Fast-preview shape changes join the outgoing motion through checked depth
 lanes into the next animation, without a separate brake or alignment pause.
@@ -37,11 +60,19 @@ formation, or `status`. Any gesture or landing request cancels demo mode.
 See [launcher and restart instructions](docs/launching.md) for the physics
 fallback, keyboard controls, diagnostics and recovery.
 
+## Teach a new formation gesture
+
+Open **SwarmGesture-Tools.cmd**, option **8: Gesture lab**. Land and close the
+normal webcam first. The lab guides recording, session-separated evaluation,
+camera-only preview and deliberate activation of a candidate model. Start with
+a two-hand heart pose; existing controls and recordings are preserved.
+See [the gesture lab walkthrough](docs/gesture-lab.md).
+
 ## Project layout
 
 | Location | Purpose |
 | --- | --- |
-| **`Start-SwarmGesture.cmd`** | Normal formation startup; use this every day |
+| **`Start-SwarmGesture.cmd`** | Unified gesture hub; use this every day |
 | **`SwarmGesture-Tools.cmd`** | Optional games, physics, bridge restarts and WSL recovery menu |
 | `app/` | Windows webcam recognition, feature extraction, gesture filtering and hand steering |
 | `simulation/` | ROS controllers, formations, trajectories, simulation configuration and checks |
@@ -52,8 +83,8 @@ fallback, keyboard controls, diagnostics and recovery.
 | `docs/` | Controls, launching, architecture and the historical learning journal |
 | `archive/` | Preserved earlier experiments and source snapshots |
 
-Only the normal start shortcut is needed for the formation demo. The tools menu
-collects the optional launchers that previously filled this folder. For an
+Only the normal start shortcut is needed for all three hub modes. The tools menu
+keeps standalone modes and recovery available. For an
 explanation of every moved Python/CMD file, see [the file guide](docs/project-map.md).
 
 The mirrored classifier `models/gesture_svm_mirrored.joblib` and
