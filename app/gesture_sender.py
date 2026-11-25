@@ -88,6 +88,9 @@ def main():
     try: model_features = LandmarkModelFeatures(artifact['feature_columns'])
     except ValueError as error: p.error(str(error))
     model = artifact['model']
+    try: model_features.verify(model)
+    except Exception as error: p.error('Classifier cannot run in this Python environment: '+str(error))
+    if model_features.unified and not args.snake_player: args.two_hands = True
     pair_model = None
     if args.two_hands:
         pair_path = args.pair_model or PROJECT_ROOT / 'models/gesture_svm_two_hands.joblib'

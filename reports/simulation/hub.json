@@ -11,11 +11,12 @@
   "follow_drones": 1,
   "ground_verified_between_modes": true,
   "unused_drones_stayed_grounded": true,
-  "minimum_center_spacing_m": 0.5499999472176854,
+  "minimum_center_spacing_m": 0.5499998940993,
   "clock_checked_grid_entry_exit": true,
   "clock_after_animation": true,
-  "follow_x_range_m": 4.301037430763245,
-  "tracking_loss_speed_m_s": 0.0004929141108736599,
+  "clock_to_animation": true,
+  "follow_x_range_m": 4.301036477088928,
+  "tracking_loss_speed_m_s": 0.0004929143463596639,
   "missed_snake_joins": 0,
-  "simulated_seconds": 158.1600000000071
+  "simulated_seconds": 184.3600000000205
 }

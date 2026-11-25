@@ -136,11 +136,13 @@ def validate_geometry():
         gap=minimum_distance(points)
         transit=planned_segment_distance(HOME,points)
         assert gap >= MIN_PLANNED_SEPARATION, (name, 'shape spacing',gap)
-        # Clock hand positions depend on wall time, so a single precomputed
-        # entry certificate cannot describe every minute. It remains a
-        # simulation-only formation; all other shapes keep the normal check.
-        required_transit = 0.0 if name == 'clock' else MIN_PLANNED_SEPARATION
-        assert transit >= required_transit, (name,'ideal line paths',transit)
+        if name=='clock':
+            # Clock uses explicit native depth routes, never an unchecked line.
+            from simulation.scenes.trajectories import rest,fleet_join
+            entry=fleet_join(tuple(rest(p) for p in HOME),tuple(rest(p) for p in points))[1]
+            exit_bound=fleet_join(tuple(rest(p) for p in points),tuple(rest(p) for p in HOME))[1]
+            transit=min(entry,exit_bound)
+        assert transit >= MIN_PLANNED_SEPARATION, (name,'checked grid route',transit)
         results[name]=(round(gap,3), round(transit,3))
     # Home is a 19-drone grid; the vertical landing from it keeps XY positions.
     assert all(abs(a[0]-b[0]) < 1e-9 and abs(a[1]-b[1]) < 1e-9

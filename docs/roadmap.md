@@ -40,8 +40,8 @@ The analog clock is now implemented as a simulation formation. It uses a
 two-hand wrist-pointing gesture, local Europe/Berlin time at startup, paired
 landmark recording and a separate clock SVM. Session-held-out evaluation currently
 reports 99.11% test accuracy with a 0.63 percentage-point train/test gap. The
-clock remains simulation-only while its time-dependent entry routes are not yet
-certified for physical flight.
+clock now uses checked native grid entry/exit routes in the ideal simulation.
+It remains simulation-only; physical flight still requires hardware validation.
 
 The team also completed the first multi-role scene work this week: automatic
 nineteen-drone Snake with growth/splitting and grid return, plus a separate

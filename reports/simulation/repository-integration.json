@@ -1,0 +1,18 @@
+{
+  "result": "passed",
+  "remote": "GitLab origin",
+  "integrated_main": "fa19d7a876dba1f986bda6717118e1478a8c8d7f",
+  "integrated_master": "593870191de1638004a0a97cec848e9db2d77faa",
+  "local_checkpoint": "528ae9a",
+  "offline_tests": 153,
+  "native_hub_report": "hub.json",
+  "launch_transport_markers_report": "hub-startup.json",
+  "source_csv_versions_preserved": 35,
+  "unique_csv_datasets_preserved": 18,
+  "missing_recordings": [],
+  "changed_archive_snapshots": [],
+  "generated_snapshot_files_excluded": 200,
+  "default_recognition_model_preserved": true,
+  "hardware_flight_tested": false,
+  "remote_pushed": false
+}
