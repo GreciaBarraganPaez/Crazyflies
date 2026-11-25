@@ -41,11 +41,17 @@ Inside **formations**, the existing commands remain:
 | OK | Spiral rotates back and forth at constant size (8-second cycle) |
 | Fist | Return to airborne grid |
 | Open palm | Verified grid return, then landing |
+| Point at the other closed hand's wrist | Static analog clock showing startup time |
 
 The formation preview also accepts **two peace signs for moon phases** and **two
 OK signs for the moving 3D helix** unless a custom two-hand classifier is loaded.
 In the hub, two fists land and open the menu. Hold formation poses for 0.7 seconds;
 see [two-hand controls and camera-only testing](docs/gesture-control.md#two-hand-formation-commands).
+
+Formations may use **one hand or two**; only Heart's new custom pose needs both.
+Recorded examples and feature formats are documented in [data/README.md](data/README.md).
+The imported clock uses its own certified grid route; the five animated shapes
+retain their direct joined transitions. See [Clock](docs/clock.md).
 
 Fast-preview shape changes join the outgoing motion through checked depth
 lanes into the next animation, without a separate brake or alignment pause.
@@ -79,6 +85,7 @@ See [the gesture lab walkthrough](docs/gesture-lab.md).
 | `tools/gestures/` | Record data, train models, preview predictions and inspect hand landmarks |
 | `tools/launch/` | Shared PowerShell launcher and optional mode/recovery shortcuts |
 | `models/` | Trained classifiers and the required `hand_landmarker.task` MediaPipe asset |
+| `hardware/` | Separate radio diagnostics and explicit motor/flight tools; never started by the hub |
 | `data/`, `reports/` | Collected landmarks and evaluation/validation evidence |
 | `docs/` | Controls, launching, architecture and the historical learning journal |
 | `archive/` | Preserved earlier experiments and source snapshots |
@@ -113,6 +120,7 @@ collision avoidance for physical drones or physics tracking errors.
 - [Project plan (historical)](docs/project.md)
 - [Learning journal](docs/learning-journal.md)
 - [Archived experiments](archive/README.md)
+- [Repository branches and contribution workflow](docs/repository-workflow.md)
 
 AI Project, Master AIR2, Hof University, winter semester 2026/27.
 

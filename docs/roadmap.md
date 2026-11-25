@@ -20,7 +20,8 @@ Snake and one-drone hand following through a measured-ground menu. The user has
 confirmed the full gesture workflow. Body/person following remains future work.
 The current recognition milestone is the [gesture lab](gesture-lab.md): guided
 two-hand Heart recording, independent-session candidate evaluation and preview
-with the global control priorities. Real Heart examples still need to be recorded.
+with the global control priorities. The first Heart session is recorded; a second
+independent session and recognition evaluation are still needed.
 
 Development order: validate custom poses first, then assess hand-follow calibration
 and tracking-loss feedback, then add body tracking through the existing follow

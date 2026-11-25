@@ -5,6 +5,11 @@ lab provides a repeatable recording/evaluation workflow. The current hub and
 its global gestures keep working while a new model is developed. A real heart
 gesture has not been trained until you record its examples.
 
+Other formations may use one-hand poses. This lab menu focuses on joint two-hand
+models; use the ordinary recorder for single-hand formation labels, as described
+in [the dataset guide](../data/README.md). Both formats and existing recordings
+are retained in the integrated repository.
+
 ## Open the lab
 
 Land first, then close only the normal webcam with **Q** so the camera is free.

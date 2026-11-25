@@ -25,6 +25,13 @@ cleanup did not run training or change any collected samples.
 All tools locate the MediaPipe asset at `models/hand_landmarker.task`.
 Recorder/trainer defaults resolve to the project's data/model/report folders.
 
+One-hand formation names are accepted by the ordinary recorder. The sender maps
+trained labels such as `heart`, `sine` and `spiral` to their existing commands.
+The team's clock-pair recorder is retained as `record_clock_gestures.py`, and
+the combined 126-feature/mirror/rotation trainer as `train_unified_model.py`.
+The main trainer keeps 63-feature and 129-feature jobs separate from those paired
+files. See [recording schemas](../../data/README.md) and [models](../../models/README.md).
+
 ## Train a two-hand formation gesture
 
 For example, hold your hands together in a heart shape while recording `heart`.
