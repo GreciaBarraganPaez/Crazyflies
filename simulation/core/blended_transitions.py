@@ -10,7 +10,7 @@ import math
 import numpy as np
 from simulation.core.continuous_trajectories import Piece, hermite, motion, PERIODS
 from simulation.core.static_shapes import COUNT, targets, MIN_PLANNED_SEPARATION, minimum_distance
-from simulation.core.formation_registry import BLEND_REQUESTS, validate_speed
+from simulation.core.formation_registry import BLEND_REQUESTS, FORMATIONS, validate_speed
 
 BLEND_TRAJECTORY_ID = 90
 _LEFT, _RIGHT = np.triu_indices(COUNT, 1)
@@ -117,6 +117,8 @@ def certify_paths(paths):
 def compile_blend(start, target, speed=1.0):
     if target not in PERIODS or len(start)!=COUNT:
         raise ValueError('Unsupported complete-fleet blend')
+    if not FORMATIONS[target].supports_blending:
+        raise ValueError('This static formation requires its checked grid entry route')
     values=np.array(start,dtype=float)
     if values.shape!=(COUNT,3,3) or not np.isfinite(values).all():
         raise ValueError('Invalid source position/velocity/acceleration')

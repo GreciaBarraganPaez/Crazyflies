@@ -28,6 +28,8 @@ from app.hand_steering import HandSteering
 from app.hand_commands import COMMANDS, SINGLE_POSES, resolve_command, select_pair_command
 from app.hub_input import HubInput, global_pose
 from app.hub_link import HubLink, discover_host
+from app.model_features import LandmarkModelFeatures
+from app.two_hand_gesture import detects_wrist_point
 from simulation.core.formation_registry import GESTURES_BY_SHAPE, SHAPE_GESTURES
 
 PROJECT_ROOT=Path(__file__).resolve().parent.parent
@@ -35,7 +37,7 @@ PROJECT_ROOT=Path(__file__).resolve().parent.parent
 ACTIONS = {'one': 'takeoff', 'peace': 'front-view heart',
            'three': 'front-view sine curve', 'ok': 'front-view spiral',
            'palm': 'return to grid and land', 'fist': 'return to grid',
-           'moon': 'moon phases'}
+           'moon': 'moon phases', 'helix': 'moving 3D helix', 'clock': 'analog clock'}
 
 
 
@@ -83,8 +85,8 @@ def main():
             p.error(f'Missing file: {path}')
 
     artifact = joblib.load(args.model)  # Only load models trained by your own trusted code.
-    if artifact['feature_columns'] != FEATURE_COLUMNS:
-        p.error('Feature mismatch: model expects different landmark normalization/order.')
+    try: model_features = LandmarkModelFeatures(artifact['feature_columns'])
+    except ValueError as error: p.error(str(error))
     model = artifact['model']
     pair_model = None
     if args.two_hands:
@@ -160,11 +162,13 @@ def main():
                         cv2.circle(frame, (int(lm.x * width), int(lm.y * height)), 3,
                                    (0, 255, 0), -1)
                     try:
-                        features = normalize_landmarks(hand).reshape(1, -1)
+                        features = model_features.encode([hand]).reshape(1, -1)
                         probs = model.predict_proba(features)[0]
                         idx = int(probs.argmax())
                         score = float(probs[idx])
-                        label = str(model.classes_[idx]) if score >= args.threshold else 'uncertain'
+                        raw_label = str(model.classes_[idx])
+                        label = GESTURES_BY_SHAPE.get(raw_label,raw_label) if score >= args.threshold else 'uncertain'
+                        if model_features.unified and raw_label == 'clock': label = 'uncertain'
                     except ValueError:
                         label = 'invalid hand'
                         score = 0.0
@@ -179,6 +183,9 @@ def main():
                     global_command = global_pose([pose for pose, _ in predictions]) if hub or args.hub_preview else None
                     if global_command:
                         label = global_command
+                    formation_context = not hub or hub_status and hub_status['mode'] == 'formations'
+                    if label not in {'palm','fist','menu','arm'} and formation_context and detects_wrist_point(result.hand_landmarks):
+                        label,score = 'clock',1.
                     if (pair_model is not None and len(predictions) == 2 and label not in {'palm', 'fist', 'menu', 'arm'}
                             and (not hub or hub_status and hub_status['mode'] == 'formations')):
                         builtin = label

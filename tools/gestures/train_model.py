@@ -32,6 +32,7 @@ PROJECT_ROOT=Path(__file__).resolve().parents[2]
 sys.path.insert(0,str(PROJECT_ROOT))
 from app.gesture_features import FEATURE_COLUMNS, PAIR_FEATURE_COLUMNS, PAIR_NORMALIZATION
 from simulation.core.formation_registry import FORMATIONS
+from app.two_hand_features import PAIR_FEATURE_COLUMNS as UNIFIED_COLUMNS
 
 
 def load_data(directory: Path, feature_columns=FEATURE_COLUMNS) -> pd.DataFrame:
@@ -42,6 +43,9 @@ def load_data(directory: Path, feature_columns=FEATURE_COLUMNS) -> pd.DataFrame:
     needed = {"label", "person_id", "session_id", *feature_columns}
     for path in paths:
         frame = pd.read_csv(path)
+        if feature_columns == FEATURE_COLUMNS and set(UNIFIED_COLUMNS).issubset(frame.columns):
+            print(f'Keeping paired data separate from single-hand training: {path}')
+            continue
         missing = needed - set(frame.columns)
         if missing:
             raise SystemExit(f"{path}: missing columns: {', '.join(sorted(missing))}")

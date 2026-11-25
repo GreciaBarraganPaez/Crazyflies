@@ -1,0 +1,17 @@
+Split: session
+Samples: 1147
+Train: 845
+Test: 302
+Train accuracy: 0.9929
+Test accuracy: 0.9735
+Generalization gap: 0.0194
+
+                precision    recall  f1-score   support
+
+clock_negative       0.97      0.98      0.98       182
+clock_positive       0.97      0.96      0.97       120
+
+      accuracy                           0.97       302
+     macro avg       0.97      0.97      0.97       302
+  weighted avg       0.97      0.97      0.97       302
+

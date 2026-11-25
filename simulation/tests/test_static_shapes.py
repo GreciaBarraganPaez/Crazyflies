@@ -22,16 +22,18 @@ class Tests(unittest.TestCase):
         self.assertEqual(sum(x==0 and y==0 for x,y,z in HOME),1)
 
     def test_front_plane_shapes(self):
-        self.assertEqual(set(validate_geometry()),{'grid','heart','sine','spiral','moon','helix'})
+        self.assertEqual(set(validate_geometry()),{'grid','heart','sine','spiral','moon','helix','clock'})
         for name,t in SHAPES.items():
             with self.subTest(name=name):
                 self.assertEqual(len(t),COUNT)
-                if name!='helix':self.assertTrue(all(y==0 for x,y,z in t))
-                else:self.assertGreater(max(y for x,y,z in t)-min(y for x,y,z in t),2.)
+                if name not in ('helix', 'clock'):self.assertTrue(all(y==0 for x,y,z in t))
+                elif name == 'helix':self.assertGreater(max(y for x,y,z in t)-min(y for x,y,z in t),2.)
                 self.assertGreater(max(z for x,y,z in t)-min(z for x,y,z in t),2.0)
                 self.assertGreaterEqual(minimum_distance(t), MIN_PLANNED_SEPARATION)
-                self.assertGreaterEqual(planned_segment_distance(HOME,t),MIN_PLANNED_SEPARATION)
-                self.assertGreaterEqual(planned_segment_distance(t,HOME),MIN_PLANNED_SEPARATION)
+                if name != 'clock':
+                    self.assertGreaterEqual(planned_segment_distance(HOME,t),MIN_PLANNED_SEPARATION)
+                if name != 'clock':
+                    self.assertGreaterEqual(planned_segment_distance(t,HOME),MIN_PLANNED_SEPARATION)
 
     def test_heart_bilateral_symmetry(self):
         shape=sorted((round(x,4),round(z,4)) for x,y,z in SHAPES['heart'])

@@ -19,6 +19,7 @@ class SmoothAnimationController(bridge.SimulationController):
         self._demo_dispatch=False
         self.playback=ContinuousPlayback(self)
         self.transitions=JoinedTransitions(self)
+        self.clock_route=None
 
     # Compatibility for the existing preview checks; storage belongs to playback.
     smooth_running=property(lambda s:s.playback.running,lambda s,v:setattr(s.playback,'running',v))
@@ -105,6 +106,10 @@ class SmoothAnimationController(bridge.SimulationController):
     def handle(self,label,now=None,_from_demo=False):
         if not _from_demo:self.demo.stop()
         now=self.clock() if now is None else now
+        if self.clock_route:
+            if self.queued_gesture!='palm':self.queued_gesture=label
+            if label=='palm':self.armed=False
+            return
         if self.state=='blending':
             if label in bridge.SHAPE_GESTURES or label in ('palm','fist'):
                 self.transitions.queue(label)
@@ -121,6 +126,15 @@ class SmoothAnimationController(bridge.SimulationController):
             self.queued_gesture=label
             self.update(now)
             return
+        if self.continuous and self.state=='showing' and label in bridge.SHAPE_GESTURES:
+            target=bridge.SHAPE_GESTURES[label]
+            if target=='clock' or self.shape=='clock':
+                if target==self.shape:return
+                if self.playback.running:
+                    self.queued_gesture=label
+                    self.playback.request_stop('fist')
+                else:self._start_grid(now,next_shape=target)
+                return
         if self.state=='showing' and not self.playback.running and label in bridge.SHAPE_GESTURES:
             target=bridge.SHAPE_GESTURES[label]
             if target!=self.shape:
@@ -138,6 +152,9 @@ class SmoothAnimationController(bridge.SimulationController):
     def land(self,reason='Land',now=None):
         self.demo.stop()
         self.armed=False
+        if self.clock_route:
+            self.queued_gesture='palm'
+            return
         if self.state=='blending':
             self.transitions.queue('palm')
             return
@@ -153,13 +170,63 @@ class SmoothAnimationController(bridge.SimulationController):
         super().land(reason,now)
 
     def _start_grid(self,now,next_shape=None,land=False):
+        if self.shape=='clock' and self.continuous:
+            self._clock_transfer('grid',now,land=land,next_shape=next_shape)
+            return
+        if next_shape=='clock' and self.continuous:
+            super()._start_grid(now,next_shape,land)
+            return
         if next_shape and not land and self.state=='showing' and self.shape:
             self.transitions.begin(next_shape)
             return
         super()._start_grid(now,next_shape,land)
 
+    def _start_shape(self,shape,now):
+        if shape=='clock' and self.continuous:
+            self._clock_transfer('entry',now)
+            return
+        super()._start_shape(shape,now)
+
+    def _clock_transfer(self,kind,now,land=False,next_shape=None):
+        from simulation.core.static_shapes import HOME,targets
+        from simulation.scenes.trajectories import rest,fleet_join
+        goals=targets('clock') if kind=='entry' else HOME
+        source=self.current_goals
+        snapshot=getattr(self.grid_arrived,'snapshot',None)
+        if snapshot is not None:
+            measured=snapshot()
+            if measured is None:
+                print('Clock transfer waits for fresh position feedback.',flush=True)
+                return
+            source=measured
+        try:paths,bound=fleet_join(tuple(rest(p) for p in source),tuple(rest(p) for p in goals))
+        except ValueError as error:
+            print('Clock transfer refused: '+str(error),flush=True)
+            return
+        trajectory_id=104 if kind=='entry' else 105
+        for name,path in zip(DRONES,paths):
+            self.by_name[name].uploadTrajectory(trajectory_id,0,as_ros_trajectory(path))
+        self.swarm.allcfs.startTrajectory(trajectory_id,relative=False)
+        duration=sum(piece.duration for piece in paths[0])
+        self.clock_route=(kind,goals,land,next_shape)
+        self.state='clock_transfer'
+        self.due=now+duration+bridge.MARGIN_SEC
+        print(f'Clock {kind}: certified center-distance bound {bound:.3f}m.',flush=True)
+
     def update(self,now=None):
         now=self.clock() if now is None else now
+        if self.clock_route:
+            if now<self.due:return
+            kind,goals,land,next_shape=self.clock_route
+            feedback=getattr(self.grid_arrived,'at',None)
+            if feedback is not None and not feedback(goals,tolerance=.10):return
+            self.clock_route=None
+            self.current_goals=goals
+            self.shape='clock' if kind=='entry' else None
+            self.state='showing' if kind=='entry' else 'to_grid'
+            self.land_after_grid=land
+            self.next_shape=next_shape
+            self.due=now
         if self.state=='to_shape' and now>=self.due and self.queued_gesture:
             label,self.queued_gesture=self.queued_gesture,None
             self.state='showing'

@@ -5,7 +5,7 @@ import math
 VERSION = 1
 MODES = ('formations', 'snake', 'follow')
 EVENTS = frozenset({'menu', 'arm', 'one', 'peace', 'three', 'ok', 'moon',
-                    'helix', 'fist', 'palm', 'left', 'right', 'up', 'down',
+                    'helix', 'clock', 'fist', 'palm', 'left', 'right', 'up', 'down',
                     'select_formations', 'select_snake', 'select_follow'})
 
 

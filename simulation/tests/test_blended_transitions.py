@@ -3,7 +3,10 @@ import math
 import unittest
 import numpy as np
 from simulation.core.blended_transitions import compile_blend, certify_relative
-from simulation.core.continuous_trajectories import motion, PERIODS
+from simulation.core.continuous_trajectories import motion, PERIODS as ALL_PERIODS
+from simulation.core.formation_registry import BLENDED_FORMATIONS
+# Static clock has a separately certified grid route, not a moving-loop blend.
+PERIODS={name:ALL_PERIODS[name] for name in BLENDED_FORMATIONS}
 from simulation.core.static_shapes import targets, minimum_distance
 
 

@@ -1,5 +1,6 @@
 """Time-aligned scene trajectories with conservative full-curve validation."""
 import numpy as np
+import math
 from simulation.core.continuous_trajectories import Piece, hermite
 from simulation.core.blended_transitions import bezier_controls, certify_relative
 
@@ -7,6 +8,26 @@ PIECES=96
 CLEARANCE=.52
 FLOOR=.6
 ZERO=(0.,0.,0.)
+
+
+def endpoint_lane_order(start,end):
+    """Preserve depth order where endpoint projections are closer than clearance."""
+    n=len(start);edges=[set() for _ in range(n)];incoming=[0]*n
+    for states in (start,end):
+        for i in range(n):
+            for j in range(i):
+                a,b=states[i][0],states[j][0]
+                if math.hypot(a[0]-b[0],a[2]-b[2]) >= .75 or abs(a[1]-b[1]) < 1e-8:continue
+                lo,hi=(i,j) if a[1]<b[1] else (j,i)
+                if hi not in edges[lo]:edges[lo].add(hi);incoming[hi]+=1
+    order=[]
+    while len(order)<n:
+        ready=[i for i in range(n) if incoming[i]==0 and i not in order]
+        if not ready:return None
+        node=min(ready,key=lambda i:(start[i][0][1]+end[i][0][1],i))
+        order.append(node)
+        for child in edges[node]:incoming[child]-=1
+    return order
 
 
 def rest(point):return tuple(point),ZERO,ZERO
@@ -80,8 +101,10 @@ def fleet_join(start,end,duration=8.,fixed=()):
     n=len(start)
     start_order=sorted(range(n),key=lambda i:(start[i][0][1],start[i][0][0],i))
     end_order=sorted(range(n),key=lambda i:(end[i][0][1],end[i][0][0],i))
+    constrained=endpoint_lane_order(start,end)
+    orders=(start_order,end_order)+((constrained,) if constrained is not None else ())
     for seconds in (duration,duration*1.4):
-        for order in (start_order,end_order):
+        for order in orders:
             for spacing in (.7,1.,1.4):
                 lanes={i:(rank-(n-1)/2)*spacing for rank,i in enumerate(order)}
                 paths=tuple(tuple(segment(a,b,d) for d in (seconds*.2,seconds*.6,seconds*.2))

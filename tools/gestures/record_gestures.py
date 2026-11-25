@@ -33,7 +33,7 @@ from app.hand_commands import SINGLE_POSES
 from simulation.core.formation_registry import FORMATIONS
 from tools.gestures.capture_plan import CapturePlan
 
-LABELS = (*sorted(SINGLE_POSES), "unknown")
+LABELS = (*sorted(SINGLE_POSES | set(FORMATIONS)), "clock_positive", "clock_negative", "unknown")
 PENDING_PAIR_LABELS = ("interlocking_circles",)
 METADATA_COLUMNS = ["label", "person_id", "session_id", "handedness", "captured_utc"]
 
@@ -78,6 +78,10 @@ def append_sample(path: Path, row: dict, columns):
 
 def main():
     args = arguments()
+    if args.label in ('clock_positive','clock_negative'):
+        import runpy
+        runpy.run_path(str(PROJECT_ROOT/'tools/gestures/record_clock_gestures.py'),run_name='__main__')
+        return
     hand_count = 2 if args.two_hands else 1
     feature_columns = PAIR_FEATURE_COLUMNS if args.two_hands else FEATURE_COLUMNS
     columns = [*METADATA_COLUMNS, *feature_columns]

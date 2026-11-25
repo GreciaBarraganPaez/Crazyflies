@@ -1,11 +1,15 @@
 import itertools
 import unittest
-from simulation.core.static_shapes import SHAPES, HOME, planned_segment_distance, MIN_PLANNED_SEPARATION
+from simulation.core.static_shapes import SHAPES as ALL_SHAPES, HOME, planned_segment_distance, MIN_PLANNED_SEPARATION
 from simulation.core.transition_planner import plan_transition
 from simulation.controllers.formation_animation_bridge import FormationAnimationController
 from simulation.tests.helpers import FakeSwarm
 from simulation.controllers.gesture_bridge import arrival_metrics
-from simulation.core.continuous_trajectories import motion, PERIODS
+from simulation.core.continuous_trajectories import motion, PERIODS as ALL_PERIODS
+from simulation.core.formation_registry import BLENDED_FORMATIONS
+# Clock uses the native checked-route adapter rather than this stepped planner.
+SHAPES={name:ALL_SHAPES[name] for name in BLENDED_FORMATIONS}
+PERIODS={name:ALL_PERIODS[name] for name in BLENDED_FORMATIONS}
 
 
 class Feedback:

@@ -5,12 +5,15 @@ import colorsys
 from simulation.core.static_shapes import COUNT, HOME, targets
 from simulation.core.continuous_trajectories import SPIRAL_CENTER_Z, SPIRAL_TURN_AMPLITUDE
 from simulation.formations.helix import CENTER_Z as HELIX_Z,WAVELENGTH as HELIX_WAVELENGTH
+from simulation.formations.clock import geometry as clock_geometry
 
 _HEART = targets('heart')
 _SINE = targets('sine')
 _SPIRAL = targets('spiral')
 _MOON = targets('moon')
 _HELIX = targets('helix')
+_CLOCK = targets('clock')
+_CLOCK_ASSIGNMENT = (10, 17, 6, 3, 5, 4, 9, 14, 11, 8, 1, 12, 18, 2, 15, 13, 0, 7, 16)
 _SIN = tuple(math.sin(2*math.pi*x/5.4) for x,_,_ in _SINE)
 _COS = tuple(math.cos(2*math.pi*x/5.4) for x,_,_ in _SINE)
 _SS = sum(s*s for s in _SIN)
@@ -85,6 +88,9 @@ def infer_frame(points, previous='neutral'):
     model=tuple((x,a*y+b*(z-HELIX_Z),HELIX_Z+a*(z-HELIX_Z)-b*y) for x,y,z in _HELIX)
     if .96<=math.hypot(a,b)<=1.04:
         frames.append(ColorFrame('helix',phase=math.atan2(b,a),error=max(math.dist(p,q) for p,q in zip(points,model))))
+    clock_error=max(math.dist(p,q) for p,q in zip(points,_CLOCK))
+    if clock_error <= .12:
+        frames.append(ColorFrame('clock',error=clock_error))
     frames.append(ColorFrame('grid',error=max(math.dist(a,b) for a,b in zip(points,HOME))))
     # Hysteresis keeps small fitting variations from flashing between palettes.
     old=next((f for f in frames if f.shape==previous and f.error<=.18),None)
@@ -122,6 +128,17 @@ def frame_colors(frame):
     if frame.shape=='moon':
         color=_mix((.58,.72,1.),(1.,.92,.69),_clamp(frame.scale))
         return (color,)*COUNT
+    if frame.shape=='clock':
+        # Colors are defined in raw clock order, then mapped to the assigned
+        # drone order used by the marker publisher.
+        circle=(.45,.72,1.0)       # pastel blue
+        cardinal=(1.0,.78,.42)     # pastel amber
+        center=(1.0,.95,.82)       # warm white
+        hour_hand=(.45,.88,.68)    # pastel mint, short/hour hand
+        minute_hand=(1.0,.48,.56)  # pastel coral, long/minute hand
+        raw=(cardinal if i in (0,3,6,9) else circle for i in range(12))
+        raw=list(raw)+[center,center]+[hour_hand]*2+[minute_hand]*3
+        return tuple(raw[i] for i in _CLOCK_ASSIGNMENT)
     color={'grid':(.08,.65,.8),'neutral':(.20,.32,.50)}[frame.shape]
     return (color,)*COUNT
 

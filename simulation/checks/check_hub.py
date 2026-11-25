@@ -63,9 +63,12 @@ def main():
             event('select_formations'); modes.append(hub.mode)
             event('one'); assert hub.state=='grounded'
             event('arm'); event('one'); until(lambda:hub.state=='ready')
+            event('clock'); until(lambda:hub.state=='showing' and formation.shape=='clock')
+            event('fist'); until(lambda:hub.state=='ready')
             event('peace'); until(lambda:formation.smooth_running)
             for _ in range(100):tick()
             event('helix'); until(lambda:hub.state=='showing' and formation.shape=='helix')
+            event('clock'); until(lambda:hub.state=='showing' and formation.shape=='clock')
             event('menu'); event('select_snake'); assert hub.mode=='formations'
             until(lambda:hub.mode is None)
             event('select_snake'); modes.append(hub.mode)
@@ -100,6 +103,7 @@ def main():
             report=dict(result='passed',modes=modes,actual_drones=len(server.cfs),snake_drones=8,
                 snake_maximum_members=peak,follow_drones=1,ground_verified_between_modes=True,
                 unused_drones_stayed_grounded=True,minimum_center_spacing_m=worst,
+                clock_checked_grid_entry_exit=True,clock_after_animation=True,
                 follow_x_range_m=max(follow_x)-min(follow_x),tracking_loss_speed_m_s=lost_speed,
                 missed_snake_joins=server.snake.deadline_fallbacks,simulated_seconds=server.backend.time())
             (REPORTS_DIR/'hub.json').write_text(json.dumps(report,indent=2)+'\n')

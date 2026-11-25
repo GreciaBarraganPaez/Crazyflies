@@ -18,6 +18,19 @@ Implementation files and optional utilities are grouped by purpose.
 | `tools/`, `docs/` | Optional utilities and documentation | Keep |
 | `models/`, `data/`, `reports/`, `archive/` | Assets, data and project evidence | Keep |
 
+The clock extension adds paired-hand recognition without replacing the original
+one-hand pipeline:
+
+| Location | Purpose |
+| --- | --- |
+| `app/two_hand_gesture.py` | Live rule-based detector for a closed wrist plus pointing index |
+| `app/two_hand_features.py` | Normalizes two hands into 126 paired features |
+| `simulation/formations/clock.py` | Analog clock geometry and local-time hands |
+| `tools/gestures/train_two_hand_model.py` | Configurable two-hand SVM training and evaluation |
+| `models/two_hand_model.joblib` | Configurable two-hand trained model |
+| `reports/clock/` | Clock evaluation report and confusion matrix |
+| `docs/clock.md` | Clock controls, data collection and limitations |
+
 Python creates `__pycache__/` folders inside code folders. They are generated
 cache files, ignored by Git, and contain no source code or training samples.
 
@@ -62,6 +75,12 @@ its confirmation because it stops every WSL application, including Docker.
 | `tools/gestures/gesture_lab.py` | Dataset readiness, candidate training, preview and reversible activation | Tools option 8 |
 | `tools/gestures/capture_plan.py` | Guided capture timing, step progress and labels | Recorder and offline checks |
 
+`record_gestures.py` supports single-hand poses (63 features) and joint formation
+poses (129 features). Its `clock_positive`/`clock_negative` labels delegate to
+`record_clock_gestures.py`, preserving the team's 126-feature clock dataset.
+`train_unified_model.py` retains the team's mixed one/two-hand, rotation-augmented
+126-feature training workflow. See the [data formats](../data/README.md).
+
 The last four tools are not needed to run formations. They remain useful for
 the AI project's training and evaluation work, so they were moved, not deleted.
 Feature extraction, filtering, steering logic and the trained models retain
@@ -79,3 +98,10 @@ launcher and all four webcam/developer tools use its new location.
 The simulation code is now grouped by responsibility too. See the
 [simulation folder guide](../simulation/README.md) and its separate tests/checks
 guides. Historical archives remain preserved.
+
+## Team additions on 4 November 2026
+
+The team's work this week added the shared continuous formation runtime and moving
+3D helix, the automatic nineteen-drone Snake scene, the separate eight-drone
+hand-controlled Snake scene, and validated snapshots under `archive/`. These
+are active capabilities in the root project; the archived folders are copies.

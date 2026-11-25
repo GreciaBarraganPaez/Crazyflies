@@ -35,3 +35,11 @@ reports/**/*.log
 reports/cleanup/publish-*
 docs/*_Conflict.md
 reports/cleanup/integration-*
+
+# Hardware diagnostics and generated development artifacts
+hardware/logs/
+Microsoft/Windows/PowerShell/ModuleAnalysisCache
+/cache/
+
+# The reviewed runtime hand-landmarker asset is included in the repository.
+!models/hand_landmarker.task

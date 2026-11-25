@@ -4,7 +4,7 @@ Unrecognized hands must remain in the input so a partial pair cannot silently
 become a single-hand command. Confidence filtering happens before resolution.
 """
 
-SINGLE_POSES = frozenset({'one', 'peace', 'three', 'ok', 'palm', 'fist', 'moon'})
+SINGLE_POSES = frozenset({'one', 'peace', 'three', 'ok', 'palm', 'fist', 'moon', 'helix', 'clock'})
 PAIR_COMMANDS = {('peace', 'peace'): 'moon', ('ok', 'ok'): 'helix'}
 COMMANDS = SINGLE_POSES | frozenset(PAIR_COMMANDS.values())
 

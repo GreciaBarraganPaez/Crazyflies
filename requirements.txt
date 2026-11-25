@@ -7,3 +7,6 @@ scikit-learn
 joblib
 pandas
 matplotlib
+
+# Europe/Berlin clock data on Windows; hardware extras are separate.
+tzdata; sys_platform == "win32"
