@@ -1,0 +1,5 @@
+{
+  "result": "passed",
+  "windows_to_wsl_udp_status": true,
+  "host": "127.0.0.1"
+}

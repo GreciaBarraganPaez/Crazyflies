@@ -1,0 +1,7 @@
+Hub control runs in terminal 1. Enable webcam with E; two fists=land/menu.
+Keyboard fallback: a=arm, x=land, menu=land/menu; q closes this console.
+Hub: ('menu', 'menu', 'grounded', False) | Choose 1 formations / 2 Snake / 3 follow
+Hub: ('follow', 'active', 'taking_off', False) | Armed: release pose, then show one finger to take off
+Hub: ('follow', 'active', 'following', False) | Armed: release pose, then show one finger to take off
+Hub: ('follow', 'returning', 'to_grid', False) | Landing; wait for verified ground before selecting another mode
+Hub: ('follow', 'returning', 'landing', False) | Landing; wait for verified ground before selecting another mode

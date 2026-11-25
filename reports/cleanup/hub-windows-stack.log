@@ -1,0 +1,1 @@
+HUB_TRANSPORT_PASS {"result": "passed", "real_ros_launch": true, "embedded_flight_controller": true, "measured_ground_confirmation": true, "udp_handshake": true, "gesture_arm_and_takeoff": true, "hand_tracking_stream": true, "mode_return": true, "marker_process_running": true}

@@ -1,0 +1,163 @@
+"""Ground locks, replay protection and context-sensitive gestures without ROS."""
+import json
+import socket
+from types import SimpleNamespace
+import unittest
+from app.hub_input import HubInput, global_pose
+from app.hub_link import HubLink, discover_host
+from unittest.mock import patch
+from simulation.core.hub_protocol import decode, encode
+from simulation.controllers.hub_controller import HubController
+
+
+class Flight:
+    def __init__(self): self.state='grounded'; self.armed=False; self.calls=[]
+    def arm(self, now=None): self.armed=True; self.calls.append('arm')
+    def update(self, now=None): pass
+    def handle(self, label, now=None): self.calls.append(label)
+    def land(self, reason='Land', now=None): self.armed=False; self.state='landing'; self.calls.append('land')
+
+
+class Ground:
+    arrived=True
+    def at(self, points, tolerance): return self.arrived
+
+
+class HubTests(unittest.TestCase):
+    def setUp(self):
+        self.flights={mode:Flight() for mode in ('formations','snake','follow')}
+        self.ground=Ground()
+        self.hub=HubController(SimpleNamespace(timeHelper=SimpleNamespace(time=lambda:0)), self.ground, self.flights)
+
+    def packet(self, action, seq=1, **extra):
+        return encode(client='camera', action=action, seq=seq, session=self.hub.session, epoch=self.hub.epoch, **extra)
+
+    def test_selection_never_takes_off_or_arms(self):
+        self.hub.process_packet(self.packet('select_formations'))
+        self.assertEqual(self.hub.mode,'formations')
+        self.assertEqual(self.flights['formations'].calls,[])
+        self.assertFalse(self.hub.armed)
+
+    def test_airborne_selection_rejected_until_menu_and_measured_ground(self):
+        self.hub.select('formations'); flight=self.hub.active; flight.state='showing'
+        self.hub.handle('select_snake'); self.assertEqual(self.hub.mode,'formations')
+        self.hub.handle('menu'); self.assertTrue(self.hub.returning)
+        self.hub.handle('select_snake'); self.assertEqual(self.hub.mode,'formations')
+        flight.state='grounded'; self.ground.arrived=False; self.hub.update()
+        self.assertEqual(self.hub.mode,'formations')
+        self.ground.arrived=True; self.hub.update(); self.assertIsNone(self.hub.mode)
+        self.hub.select('snake'); self.assertEqual(self.hub.mode,'snake')
+
+    def test_replayed_command_is_not_executed_twice(self):
+        self.hub.select('formations'); packet=self.packet('arm',3)
+        self.hub.process_packet(packet); self.hub.process_packet(packet)
+        self.assertEqual(self.hub.active.calls,['arm'])
+        self.assertEqual(json.loads(self.hub.process_packet(packet))['ack'],3)
+
+    def test_stale_epoch_or_server_session_never_takes_off(self):
+        old=self.packet('one'); self.hub.select('formations')
+        self.hub.process_packet(old); self.assertEqual(self.hub.active.calls,[])
+        stale=json.loads(self.packet('one',2)); stale['session']='old-server'
+        self.hub.process_packet(json.dumps(stale).encode()); self.assertEqual(self.hub.active.calls,[])
+
+    def test_only_active_controller_receives_commands(self):
+        self.hub.select('snake'); self.hub.handle('peace')
+        self.assertEqual(self.flights['snake'].calls,['peace'])
+        self.assertEqual(self.flights['formations'].calls,[])
+
+    def test_arm_requires_verified_ground(self):
+        self.hub.select('follow'); self.ground.arrived=False; self.hub.arm()
+        self.assertFalse(self.hub.armed)
+
+    def test_invalid_packets_are_ignored(self):
+        for payload in (b'one', b'[]', b'{}', b'\xff', b'x'*1025):
+            self.assertIsNone(self.hub.process_packet(payload))
+        for point in ([0,2], [float('nan'),0], [True,0], [0]):
+            packet=dict(v=1,client='camera',action='track',seq=1,point=point)
+            with self.assertRaises(ValueError): decode(json.dumps(packet).encode())
+
+
+class InputTests(unittest.TestCase):
+    def setUp(self):
+        self.input=HubInput(cooldown=0)
+        self.status=dict(session='a',epoch=0,mode='menu',phase='menu')
+
+    def release(self, now):
+        self.input.update('no hand',now,self.status)
+        self.input.update('no hand',now+.4,self.status)
+
+    def test_finger_selects_only_in_menu(self):
+        self.release(0)
+        self.assertIsNone(self.input.update('peace',1,self.status))
+        self.assertEqual(self.input.update('peace',1.8,self.status),'select_snake')
+        self.status.update(mode='snake',phase='active',epoch=1)
+        self.assertIsNone(self.input.update('peace',2,self.status))
+        self.assertIsNone(self.input.update('peace',4,self.status))
+        self.release(5)
+        self.input.update('peace',6,self.status)
+        self.assertEqual(self.input.update('peace',6.8,self.status),'peace')
+
+    def test_held_selection_cannot_become_takeoff(self):
+        self.release(0); self.input.update('one',1,self.status)
+        self.assertEqual(self.input.update('one',1.8,self.status),'select_formations')
+        self.status.update(mode='formations',phase='active',epoch=1)
+        for now in (2,3,4,5): self.assertIsNone(self.input.update('one',now,self.status))
+        self.assertTrue(self.input.blocked)
+
+    def test_two_fists_override_pair_classifier_and_require_longer_hold(self):
+        self.assertEqual(global_pose(['fist','fist']),'menu')
+        self.assertEqual(global_pose(['one','one']),'arm')
+        self.assertIsNone(global_pose(['fist','uncertain']))
+        self.input.update('menu',0,self.status)
+        self.assertIsNone(self.input.update('menu',.8,self.status))
+        self.assertEqual(self.input.update('menu',1.3,self.status),'menu')
+
+
+class Socket:
+    def __init__(self): self.sent=[]; self.received=[]
+    def bind(self, address): self.bound=address
+    def setblocking(self, flag): pass
+    def settimeout(self, timeout): pass
+    def __enter__(self): return self
+    def __exit__(self, *args): pass
+    def sendto(self, data, peer): self.sent.append((json.loads(data),peer))
+    def recvfrom(self, size):
+        if not self.received: raise BlockingIOError
+        return self.received.pop(0)
+
+
+class LinkTests(unittest.TestCase):
+    def test_fresh_windows_socket_can_poll_before_first_send(self):
+        with socket.socket(socket.AF_INET,socket.SOCK_DGRAM) as udp:
+            link=HubLink(udp,('127.0.0.1',5055))
+            self.assertNotEqual(udp.getsockname()[1],0)
+            sent=[]
+            # Keep this offline: exercise real Winsock receive, record the send.
+            link.send=lambda **packet:sent.append(packet)
+            # This first tick crashed with WinError 10022 on an unbound socket.
+            link.tick(0.)
+            self.assertEqual(sent,[dict(action='status')])
+
+    def test_discovery_selects_verified_loopback_instead_of_first_lan_address(self):
+        sock=Socket()
+        sock.received.append((encode(session='server',mode='menu'),('127.0.0.1',5055)))
+        with patch('app.hub_link.socket.socket',return_value=sock):
+            self.assertEqual(discover_host(['192.0.2.1'],5055),'127.0.0.1')
+        self.assertTrue(all(packet['action']=='status' for packet,_ in sock.sent))
+
+    def test_retry_ack_and_connection_loss(self):
+        sock=Socket(); peer=('127.0.0.1',5055); link=HubLink(sock,peer)
+        self.assertFalse(link.command('one',0))
+        sock.received.append((encode(session='a',epoch=0,mode='menu',ack=-1),peer))
+        link.tick(0); self.assertTrue(link.command('select_follow',.1))
+        link.tick(.3); events=[p for p,_ in sock.sent if p['action']=='select_follow']
+        self.assertEqual(len(events),2); self.assertEqual(events[0]['seq'],events[1]['seq'])
+        sock.received.append((encode(session='a',epoch=1,mode='follow',ack=1),peer))
+        link.tick(.4); self.assertIsNone(link.pending)
+        self.assertFalse(link.command('one',2))
+
+    def test_disable_discards_unsent_retries(self):
+        sock=Socket(); link=HubLink(sock,('127.0.0.1',5055))
+        link.status=dict(session='a',epoch=0); link.received=0
+        link.command('arm',.1); link.disable(); link.tick(.3)
+        self.assertEqual(sum(p['action']=='arm' for p,_ in sock.sent),1)

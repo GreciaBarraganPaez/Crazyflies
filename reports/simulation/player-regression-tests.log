@@ -1,0 +1,248 @@
+CONTINUOUS HEART started; period=3.2s.
+JOINED TRANSITION: heart -> sine; outgoing motion continues until the scheduled join.
+Joined sine; playback continues without a waypoint hover.
+Restoring canonical outline, then verified grid return.
+CONTINUOUS HEART started; period=3.2s.
+JOINED TRANSITION: heart -> sine; outgoing motion continues until the scheduled join.
+Blend refused; outgoing formation retained: no clearance certificate
+CONTINUOUS HEART started; period=3.2s.
+JOINED TRANSITION: heart -> sine; outgoing motion continues until the scheduled join.
+CONTINUOUS HEART started; period=3.2s.
+JOINED TRANSITION: heart -> sine; outgoing motion continues until the scheduled join.
+Joined sine; playback continues without a waypoint hover.
+ARMED: show one finger to take off from the starting grid.
+Taking off 19 drones from ground grid to z=2.70m (3.0s).
+Takeoff interval finished: airborne grid ready.
+FORMING STATIC SINE in vertical X-Z plane (y=0), 4.8s.
+STATIC SINE displayed. Drones should hover.
+SINE WAVE: phase 1/12, travelling toward +X.
+sine: finishing animation leg, restoring original outline, then grid and land.
+sine: finishing animation leg, restoring original outline, then grid and land.
+GRID RETURN COMMANDED (4.8s, wait before landing) -> land
+Waiting for fresh TF positions: all drones must reach the airborne grid.
+Grid return completed (TF positions verified).
+GRID RETURN INTERVAL FINISHED -> now requesting vertical landing at grid XY points.
+Landing from verified grid positions.
+ARMED: show one finger to take off from the starting grid.
+Taking off 19 drones from ground grid to z=2.70m (3.0s).
+Takeoff interval finished: airborne grid ready.
+FORMING STATIC SINE in vertical X-Z plane (y=0), 4.8s.
+STATIC SINE displayed. Drones should hover.
+SINE WAVE: phase 1/12, travelling toward +X.
+SINE WAVE: phase 2/12, travelling toward +X.
+SINE WAVE: phase 3/12, travelling toward +X.
+SINE WAVE: phase 4/12, travelling toward +X.
+SINE WAVE: phase 5/12, travelling toward +X.
+SINE WAVE: phase 6/12, travelling toward +X.
+SINE WAVE: phase 7/12, travelling toward +X.
+SINE WAVE: phase 8/12, travelling toward +X.
+SINE WAVE: phase 9/12, travelling toward +X.
+SINE WAVE: phase 10/12, travelling toward +X.
+SINE WAVE: phase 11/12, travelling toward +X.
+SINE WAVE: phase 0/12, travelling toward +X.
+SINE WAVE: phase 1/12, travelling toward +X.
+SINE WAVE: phase 2/12, travelling toward +X.
+SINE WAVE: phase 3/12, travelling toward +X.
+SINE WAVE: phase 4/12, travelling toward +X.
+SINE WAVE: phase 5/12, travelling toward +X.
+SINE WAVE: phase 6/12, travelling toward +X.
+SINE WAVE: phase 7/12, travelling toward +X.
+SINE WAVE: phase 8/12, travelling toward +X.
+SINE WAVE: phase 9/12, travelling toward +X.
+SINE WAVE: phase 10/12, travelling toward +X.
+SINE WAVE: phase 11/12, travelling toward +X.
+SINE WAVE: phase 0/12, travelling toward +X.
+SINE WAVE: phase 1/12, travelling toward +X.
+ARMED: show one finger to take off from the starting grid.
+Taking off 19 drones from ground grid to z=2.70m (3.0s).
+Takeoff interval finished: airborne grid ready.
+FORMING STATIC SINE in vertical X-Z plane (y=0), 4.8s.
+STATIC SINE displayed. Drones should hover.
+SINE WAVE: phase 1/12, travelling toward +X.
+sine: finishing animation leg, restoring original outline, then grid / next formation.
+SHAPE TRANSITION: sine -> heart, 3 checked stages; no grid.
+Transition stage commanded: 2.0 simulation seconds; 2 stages remaining after arrival.
+Transition stage commanded: 5.9 simulation seconds; 1 stages remaining after arrival.
+Transition stage commanded: 2.0 simulation seconds; 0 stages remaining after arrival.
+HEART PULSE: scale=120%, move=2.0 simulation seconds.
+ARMED: show one finger to take off from the starting grid.
+Taking off 19 drones from ground grid to z=2.70m (3.0s).
+Takeoff interval finished: airborne grid ready.
+FORMING STATIC HEART in vertical X-Z plane (y=0), 4.8s.
+STATIC HEART displayed. Drones should hover.
+HEART PULSE: scale=120%, move=2.0 simulation seconds.
+heart: finishing animation leg, restoring original outline, then grid and land.
+ARMED: show one finger to take off from the starting grid.
+Taking off 19 drones from ground grid to z=2.70m (3.0s).
+Takeoff interval finished: airborne grid ready.
+FORMING STATIC HEART in vertical X-Z plane (y=0), 4.8s.
+STATIC HEART displayed. Drones should hover.
+HEART PULSE: scale=120%, move=2.0 simulation seconds.
+HEART PULSE: scale=80%, move=3.0 simulation seconds.
+ARMED: show one finger to take off from the starting grid.
+Taking off 19 drones from ground grid to z=2.70m (3.0s).
+Takeoff interval finished: airborne grid ready.
+FORMING STATIC HEART in vertical X-Z plane (y=0), 4.8s.
+STATIC HEART displayed. Drones should hover.
+HEART PULSE: scale=120%, move=2.0 simulation seconds.
+heart: finishing animation leg, restoring original outline, then grid and land.
+heart: finishing animation leg, restoring original outline, then grid and land.
+GRID RETURN COMMANDED (4.8s, wait before landing) -> land
+Waiting for fresh TF positions: all drones must reach the airborne grid.
+Grid return completed (TF positions verified).
+GRID RETURN INTERVAL FINISHED -> now requesting vertical landing at grid XY points.
+Landing from verified grid positions.
+ARMED: show one finger to take off from the starting grid.
+Taking off 19 drones from ground grid to z=2.70m (3.0s).
+Takeoff interval finished: airborne grid ready.
+FORMING STATIC HEART in vertical X-Z plane (y=0), 4.8s.
+STATIC HEART displayed. Drones should hover.
+HEART PULSE: scale=120%, move=2.0 simulation seconds.
+heart: finishing animation leg, restoring original outline, then grid / next formation.
+GRID RETURN COMMANDED (4.8s, wait before landing) -> sine
+Grid return completed (TF positions verified).
+FORMING STATIC SINE in vertical X-Z plane (y=0), 4.8s.
+Takeoff ignored: controller not grounded and armed.
+ARMED: show one finger to take off from the starting grid.
+Taking off 8 drones from ground grid to z=2.70m (3.0s).
+Takeoff interval finished: airborne grid ready.
+CONTINUOUS HEART started; period=3.2s.
+JOINED TRANSITION: heart -> sine; outgoing motion continues until the scheduled join.
+Joined sine; playback continues without a waypoint hover.
+CONTINUOUS HEART started; period=3.2s.
+Demo requires the continuous preview and an airborne grid or running formation. Arm and take off manually first.
+CONTINUOUS HEART started; period=3.2s.
+Demo on: heart -> sine -> spiral -> moon. Any gesture or landing request cancels it.
+Demo off; current formation keeps running.
+CONTINUOUS HEART started; period=3.2s.
+Demo on: heart -> sine -> spiral -> moon. Any gesture or landing request cancels it.
+FORMING STATIC HEART in vertical X-Z plane (y=0), 4.8s.
+CONTINUOUS HEART started; period=3.2s.
+Demo on: heart -> sine -> spiral -> moon. Any gesture or landing request cancels it.
+JOINED TRANSITION: heart -> moon; outgoing motion continues until the scheduled join.
+CONTINUOUS HEART started; period=3.2s.
+Demo on: heart -> sine -> spiral -> moon. Any gesture or landing request cancels it.
+CONTINUOUS HEART started; period=3.2s.
+Demo on: heart -> sine -> spiral -> moon. Any gesture or landing request cancels it.
+JOINED TRANSITION: heart -> sine; outgoing motion continues until the scheduled join.
+CONTINUOUS HEART started; period=3.2s.
+Demo on: heart -> sine -> spiral -> moon. Any gesture or landing request cancels it.
+CONTINUOUS HEART started; period=3.2s.
+Demo on: heart -> sine -> spiral -> moon. Any gesture or landing request cancels it.
+CONTINUOUS HEART started; period=3.2s.
+Demo on: heart -> sine -> spiral -> moon. Any gesture or landing request cancels it.
+CONTINUOUS HEART started; period=3.2s.
+Demo on: heart -> sine -> spiral -> moon. Any gesture or landing request cancels it.
+JOINED TRANSITION: heart -> sine; outgoing motion continues until the scheduled join.
+Blend refused; outgoing formation retained: No certified route
+CONTINUOUS HEART started; period=3.2s.
+Speed changes require the continuous preview and grounded drones. Land first.
+Animation speed=0.75x. Takeoff, transitions and landing keep their normal timing. Arm again with a.
+Animation speed must be between 0.5 and 1.25
+CONTINUOUS HEART started; period=3.2s.
+GRID RETURN COMMANDED (4.8s, wait before landing) -> land
+CONTINUOUS HEART started; period=3.2s.
+CONTINUOUS HEART started; period=3.2s.
+JOINED TRANSITION: heart -> sine; outgoing motion continues until the scheduled join.
+CONTINUOUS HEART started; period=3.2s.
+Restoring canonical outline, then verified grid return.
+GRID RETURN COMMANDED (4.8s, wait before landing) -> land
+CONTINUOUS HEART started; period=3.2s.
+GRID RETURN COMMANDED (4.8s, wait before landing) -> land
+CONTINUOUS HEART started; period=3.2s.
+Restoring canonical outline, then verified grid return.
+GRID RETURN COMMANDED (4.8s, wait before landing) -> land
+CONTINUOUS HEART started; period=3.2s.
+Restoring canonical outline, then verified grid return.
+GRID RETURN COMMANDED (4.8s, wait before landing) -> land
+Grid return completed (TF positions verified).
+GRID RETURN INTERVAL FINISHED -> now requesting vertical landing at grid XY points.
+Landing from verified grid positions.
+CONTINUOUS HEART started; period=3.2s.
+Animation backend=np; heart cycle ~7.6 simulation seconds. Physics/unknown backend: conservative timing; may run slower than real time.
+CONTINUOUS HEART started; period=3.2s.
+JOINED TRANSITION: heart -> sine; outgoing motion continues until the scheduled join.
+All apples collected
+Waiting for fresh TF positions: all drones must reach the airborne grid.
+Grid return completed (TF positions verified).
+Snake request rejected: busy
+Snake limit=5; initial chain=3. Arm again before takeoff.
+Snake is playing automatically; no steering or collect command is needed.
+Snake is playing automatically; no steering or collect command is needed.
+Snake is playing automatically; no steering or collect command is needed.
+Land before changing the scene limit
+Grid return completed (TF positions verified).
+ARMED: show one finger to take off from the starting grid.
+Taking off 19 drones from ground grid to z=2.70m (3.0s).
+Open palm: queued landing after current move.
+Takeoff interval finished: airborne grid ready.
+Already at grid -> land
+All apples collected
+Grid return completed (TF positions verified).
+GRID RETURN INTERVAL FINISHED -> now requesting vertical landing at grid XY points.
+Landing from verified grid positions.
+Waiting for fresh TF positions: all drones must reach the airborne grid.
+Grid return completed (TF positions verified).
+GRID RETURN INTERVAL FINISHED -> now requesting vertical landing at grid XY points.
+Landing from verified grid positions.
+Take off to the grid first before starting Snake.
+Takeoff ignored: controller not grounded and armed.
+ARMED: show one finger to take off from the starting grid.
+Taking off 19 drones from ground grid to z=2.70m (3.0s).
+Takeoff interval finished: airborne grid ready.
+ARMED: show one finger to take off from the starting grid.
+Taking off 19 drones from ground grid to z=2.70m (3.0s).
+Takeoff interval finished: airborne grid ready.
+FORMING STATIC HEART in vertical X-Z plane (y=0), 4.8s.
+STATIC HEART displayed. Drones should hover.
+GRID RETURN COMMANDED (4.8s, wait before landing) -> land
+Waiting for fresh TF positions: all drones must reach the airborne grid.
+Grid return completed (TF positions verified).
+GRID RETURN INTERVAL FINISHED -> now requesting vertical landing at grid XY points.
+Landing from verified grid positions.
+ARMED: show one finger to take off from the starting grid.
+Taking off 19 drones from ground grid to z=2.70m (3.0s).
+Takeoff interval finished: airborne grid ready.
+ARMED: show one finger to take off from the starting grid.
+Taking off 19 drones from ground grid to z=2.70m (3.0s).
+Takeoff interval finished: airborne grid ready.
+FORMING STATIC HEART in vertical X-Z plane (y=0), 4.8s.
+STATIC HEART displayed. Drones should hover.
+GRID RETURN COMMANDED (4.8s, wait before landing) -> land
+Grid return completed (timing only).
+GRID RETURN INTERVAL FINISHED -> now requesting vertical landing at grid XY points.
+No position feedback: timing-only test controller.
+ARMED: show one finger to take off from the starting grid.
+Taking off 19 drones from ground grid to z=2.70m (3.0s).
+Open palm: queued landing after current move.
+Takeoff interval finished: airborne grid ready.
+Already at grid -> land
+Grid return completed (timing only).
+GRID RETURN INTERVAL FINISHED -> now requesting vertical landing at grid XY points.
+No position feedback: timing-only test controller.
+ARMED: show one finger to take off from the starting grid.
+Taking off 19 drones from ground grid to z=2.70m (3.0s).
+Takeoff interval finished: airborne grid ready.
+FORMING STATIC HEART in vertical X-Z plane (y=0), 4.8s.
+STATIC HEART displayed. Drones should hover.
+GRID RETURN COMMANDED (4.8s, wait before landing) -> sine
+Grid return completed (timing only).
+FORMING STATIC SINE in vertical X-Z plane (y=0), 4.8s.
+SHAPE TRANSITION: spiral -> sine, 3 checked stages; no grid.
+Landing queued until checked transition completes.
+Queued palm until checked transition completes.
+Transition stage commanded: 2.0 simulation seconds; 2 stages remaining after arrival.
+Transition stage commanded: 6.5 simulation seconds; 1 stages remaining after arrival.
+Transition stage commanded: 2.0 simulation seconds; 0 stages remaining after arrival.
+sine: finishing animation leg, restoring original outline, then grid and land.
+GRID RETURN COMMANDED (4.8s, wait before landing) -> land
+SHAPE TRANSITION: spiral -> sine, 3 checked stages; no grid.
+Transition waiting: Fresh waypoint feedback required
+Transition stage commanded: 2.0 simulation seconds; 2 stages remaining after arrival.
+Transition waiting: Fresh waypoint feedback required
+Animation backend=none; heart cycle ~3.4 simulation seconds. Fast ideal-motion preview.
+Animation backend=np; heart cycle ~7.6 simulation seconds. Physics/unknown backend: conservative timing; may run slower than real time.
+----------------------------------------------------------------------
+Ran 103 tests in 20.862s
+
+OK

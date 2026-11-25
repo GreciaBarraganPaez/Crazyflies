@@ -1,0 +1,17 @@
+Arguments (pass arguments as '<name>:=<value>'):
+
+    'scene':
+        no description given
+        (default: 'formations')
+
+    'crazyflies_yaml_file':
+        no description given
+        (default: '/mnt/c/Users/Marco/SynologyDrive/Hof/STUDIUM/Semester II/AI Project/MediaPipe Hand Landmarker/simulation/config/crazyflies.yaml')
+
+    'rviz':
+        no description given
+        (default: 'True')
+
+    'rviz_config_file':
+        no description given
+        (default: '/mnt/c/Users/Marco/SynologyDrive/Hof/STUDIUM/Semester II/AI Project/MediaPipe Hand Landmarker/simulation/config/swarmgesture.rviz')

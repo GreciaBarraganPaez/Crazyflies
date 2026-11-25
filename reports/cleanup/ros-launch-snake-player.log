@@ -1,0 +1,6 @@
+[INFO] [launch]: All log files can be found below /home/marco/.ros/log/2026-11-04-10-59-20-203493-DESKTOP-9795IJ3-490
+[INFO] [launch]: Default logging verbosity is set to INFO
+[INFO] [python3-1]: process started with pid [493]
+[WARNING] [launch]: user interrupted with ctrl-c (SIGINT)
+[INFO] [python3-1]: sending signal 'SIGINT' to process[python3-1]
+[INFO] [python3-1]: process has finished cleanly [pid 493]
