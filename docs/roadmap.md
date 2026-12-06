@@ -8,7 +8,7 @@ and startup steps have been superseded by the current animated preview.
 
 SwarmGesture is an interactive drone choreography and game system. Gestures
 select animations that keep running until changed, with recognizable audience
-views, synchronized colors, manual takeoff arming and controlled grid-first
+views, synchronized colors, deliberate takeoff commands and controlled grid-first
 landing. The initial fleet is 15-20 simulated drones (currently 19), with more
 only where shape resolution needs it. Physical flight and physical LEDs require
 separate hardware work and validation.
@@ -20,12 +20,23 @@ Snake and one-drone hand following through a measured-ground menu. The user has
 confirmed the full gesture workflow. Body/person following remains future work.
 The current recognition milestone is the [gesture lab](gesture-lab.md): guided
 two-hand Heart recording, independent-session candidate evaluation and preview
-with the global control priorities. The first Heart session is recorded; a second
-independent session and recognition evaluation are still needed.
+with the global control priorities. Heart now has three recorded sessions and
+unknown examples from two sessions. After correcting user-confirmed Heart poses
+that had been labelled unknown, both the original and gently augmented training
+variants pass the candidate gate on the same held-out sessions. The simpler
+candidate passed the user's camera and simulation checks and is enabled.
+Cross-person evaluation remains. See
+`reports/heart_comparison/corrected-comparison.json` for the training comparison.
 
-Development order: validate custom poses first, then assess hand-follow calibration
-and tracking-loss feedback, then add body tracking through the existing follow
-mode. Keep the current hub and formation motions as the regression baseline.
+Hand following now works in the user's simulation, with optional grounded camera
+calibration and shared tracking/braking/hover feedback. The next control update
+starts takeoff directly from the mode selection and uses two fists as the only
+gesture to end a run; palm and single fist are ignored. Snake accepts certified mid-cell retargets and adds
+optional thumb steering after the simplified flow and turn checks pass.
+Snake starts automatically after its mode's takeoff; an optional calibration is
+available from the grounded menu before starting Follow.
+These updated camera controls need user acceptance. Body tracking remains next.
+See [hand following](hand-follow.md) and [the hub](hub.md).
 
 Continuous symmetric heart, traveling sine and constant-size rotating spiral are
 implemented, with joined transitions and pose-synchronized colors. The current

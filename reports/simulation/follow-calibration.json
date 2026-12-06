@@ -1,0 +1,21 @@
+{
+  "result": "passed",
+  "offline_tests": 177,
+  "calibration": {
+    "grounded_unarmed_only": true,
+    "full_frame_default": true,
+    "comfortable_range_mapping": true,
+    "settings_roundtrip": true,
+    "minimum_camera_span": 0.25,
+    "flight_workspace_unchanged": true,
+    "requires_user_camera_acceptance": true
+  },
+  "follow": {
+    "native_tracking_braking_hover_resume": true,
+    "native_lost_speed_m_s": 0.0004929143463596639,
+    "retained_hover_caption_and_color": true,
+    "transport_resume": true
+  },
+  "live_project_restarted": false,
+  "hardware_tested": false
+}

@@ -18,23 +18,42 @@ launcher and wait for Listening on UDP in the bridge terminal.
 2. Click the webcam window and press **E** to enable sending.
 3. Show **one finger** to take off to the eight-drone airborne grid.
 4. Show **peace** to start the game. Three or OK also starts it.
-5. Point **one finger** and move your hand toward **LEFT**, **RIGHT**, **UP** or
-   **DOWN** in the webcam view. These are absolute board directions. The playable
-   view is mirrored so its hand movement matches the displayed direction.
+5. Point your **index finger or thumb** toward **LEFT**, **RIGHT**, **UP** or **DOWN** in
+   the mirrored webcam view, with the other fingers folded. Moving the whole
+   hand around the image does not steer. These are absolute board directions.
 
-The center rectangle means continue straight. A direction needs about 0.15 s of
-stable hand position; repeated packets tolerate UDP loss. Neutral position,
-tracking loss and gestures other than one finger send no new steering direction.
+The pointing gesture needs about 0.2 s of stable direction; repeated packets
+tolerate UDP loss. Diagonal/unclear pointing and tracking loss send no new turn.
+The camera shows the direction recognized from the index-finger landmarks.
+For thumb pointing, fold all four fingers and extend the thumb clearly away
+from the fist. Thumb steering does not start takeoff; use the index for takeoff.
 The snake continues its committed motion until a new valid turn or grid return.
 
-Steer early: each cell takes 2.4 s, and rounded turns are planned ahead. A turn
-updates the future path; it does not abruptly redirect a drone halfway through
-a committed corner. Immediate 180-degree reversals and turns into the body are
+No additional gesture recordings are required for the index/thumb pointing detector.
+The previous position-zone steering remains available with the optional webcam
+argument `--snake-steering position`. The launcher defaults to pointing gestures.
+Verified pointing geometry takes precedence over an old one-hand model calling
+the rotated index a fist. The small wrist captions show the raw **Model** label;
+the main caption shows effective pointing from landmarks. Geometry tests cover
+the full image-plane rotation circle; this does not assert tracking through
+occlusion or fingers pointing directly toward the camera.
+
+Each cell takes 2.4 s. During ordinary motion, a turn can replan the remaining
+part of the current cell, targeting the approaching corner. The replacement
+starts from the native position/velocity/acceleration and keeps those continuous,
+with a complete spacing certificate and speed/acceleration bounds. It is installed
+about 0.25 s after an accepted input; the pointing gesture itself has a 0.2 s hold.
+The replanner needs at least 0.55 s remaining after that planning allowance.
+Very late turns use the next available cell. Apple launches retain their smooth
+pickup motion, but their next segment can still receive direction updates.
+Immediate 180-degree reversals and turns into the body are
 ignored. If the requested turn is blocked, the snake continues straight when
 that is clear. If no clear forward path can be certified, the game returns to
 the airborne grid instead of moving into a wall, body or apple.
 
-**Fist** returns to the airborne grid. **Palm** or keyboard **X** requests the
+**Single fist** keeps the current heading. In the hub, **two fists** deliberately
+lands and returns to the mode menu. Keyboard `grid` requests an airborne grid
+return. **Palm** or keyboard **X** requests the
 verified grid-first landing sequence; X also disables webcam sending. **Q** quits
 the webcam with the existing best-effort landing request. Keyboard `x` + Enter
 in the bridge lands; `q` + Enter performs controlled shutdown.

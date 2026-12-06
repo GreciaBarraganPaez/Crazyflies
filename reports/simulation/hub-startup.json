@@ -4,11 +4,14 @@
   "embedded_flight_controller": true,
   "measured_ground_confirmation": true,
   "udp_handshake": true,
-  "gesture_arm_and_takeoff": true,
+  "mode_selection_starts_takeoff": true,
+  "keyboard_land_returns_menu": true,
   "hand_tracking_stream": true,
   "mode_return": true,
   "marker_process_running": true,
   "retained_marker_array": true,
   "marker_drone_count": 19,
-  "mode_colors_updated": true
+  "mode_colors_updated": true,
+  "follow_hover_caption_and_color": true,
+  "follow_resumes_after_loss": true
 }

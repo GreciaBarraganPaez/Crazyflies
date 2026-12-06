@@ -68,6 +68,8 @@ its confirmation because it stops every WSL application, including Docker.
 | `app/hand_steering.py` | Hand-position zones and debounce | Hand-game sender mode |
 | `app/hand_commands.py` | Existing pose combinations and single-hand command allowlist | Sender |
 | `app/hub_input.py`, `app/hub_link.py` | Global gestures, release barrier and acknowledged commands | Unified hub |
+| `app/follow_calibration.py` | Comfortable camera range, deliberate edge capture and local settings | Follow-mode webcam |
+| `simulation/core/follow_status.py` | Tracking, braking and hover feedback shared by camera and RViz | Follow runtime and displays |
 | `tools/gestures/record_gestures.py` | Records labeled landmark CSV samples | Dataset collection |
 | `tools/gestures/train_model.py` | Trains/evaluates the SVM and writes reports/models | Model development |
 | `tools/gestures/predict_live.py` | Shows classifier predictions without sending drone commands | Recognition diagnostics |

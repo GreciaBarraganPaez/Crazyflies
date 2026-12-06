@@ -1,0 +1,15 @@
+{
+  "result": "passed",
+  "offline_tests": 182,
+  "snake_input": "index-finger cardinal direction in mirrored camera",
+  "position_independent": true,
+  "pointing_hold_seconds": 0.2,
+  "diagonal_turns_ignored": true,
+  "reserved_controls_preserved": true,
+  "follow_geometry_accepts_sideways_pointing": true,
+  "follow_instructions_include_arm_and_takeoff": true,
+  "simulated_follow_x_range_m": 4.301036477088928,
+  "tracking_loss_speed_m_s": 0.0004929143463596639,
+  "physical_drone_required": false,
+  "requires_user_camera_acceptance": true
+}

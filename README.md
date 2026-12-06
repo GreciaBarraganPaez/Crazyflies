@@ -13,7 +13,7 @@ not been validated.
 
 Double-click **Start-SwarmGesture.cmd** in this folder. It opens the four
 terminals for one shared **gesture hub**. Wait for **Listening on UDP**, click
-the webcam window and press **E**. Remove your hands briefly, then select:
+the webcam window and press **E**, then select:
 
 | Ground-menu gesture | Mode |
 | --- | --- |
@@ -21,26 +21,29 @@ the webcam window and press **E**. Remove your hands briefly, then select:
 | Two fingers / peace | Playable Snake (8 active drones) |
 | Three fingers | Hand following (1 active drone) |
 
-After selection, release your hands, hold **two index fingers** (one per hand)
-for 1 second to arm, then show **one finger** to take off. Hold **two fists for
-1.2 seconds** to land and return to the menu. Selection unlocks only after
-ground positions are verified. Palm lands within the current mode; unused drones
+Selecting a mode starts takeoff automatically. Snake also starts its game after
+takeoff. No separate arming or takeoff pose is needed. Hold **two fists for
+1.2 seconds** to end the run, land and return to the menu. Selection unlocks only
+after ground positions are verified. Palm and single fist have no command in
+the hub; unused drones
 stay grounded. See [all hub controls and architecture](docs/hub.md).
 
-Hand following maps a pointing hand's left/right/up/down movement to one drone
+Hand following maps one hand's left/right/up/down movement, in any pose, to one drone
 in a bounded vertical plane. Losing the hand decelerates into a hover. Body
 tracking is a future extension.
+
+Playable Snake accepts index-finger or thumb pointing for left/right/up/down.
+Single fist keeps the heading. Turns can replan the remaining part of an ordinary
+cell; very late requests use the next available cell. See [Snake](docs/snake-player.md).
 
 Inside **formations**, the existing commands remain:
 
 | Gesture | Action |
 | --- | --- |
-| One finger | Take off |
 | Peace | Continuous pulsing heart |
 | Three fingers | Travelling sine wave |
 | OK | Spiral rotates back and forth at constant size (8-second cycle) |
-| Fist | Return to airborne grid |
-| Open palm | Verified grid return, then landing |
+| Two fists | End run, verified landing and menu |
 | Point at the other closed hand's wrist | Static analog clock showing startup time |
 
 The formation preview also accepts **two peace signs for moon phases** and **two

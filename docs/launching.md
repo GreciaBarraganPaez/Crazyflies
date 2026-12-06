@@ -211,9 +211,10 @@ update. See [3D helix](helix.md).
 For the **eight-drone hand-controlled game**, use
 `tools/launch/Start-SwarmGesture-Snake-Player.cmd`. It keeps one snake with three initial
 members and five apples. Arm, enable sending with E, take off with one finger,
-then start with peace. Point one finger and move the hand left/right/up/down in
-the mirrored webcam view. Center means straight; steer early for smooth turns.
-Fist returns to grid and palm lands. All apples collected or a blocked path
+then start with peace. Point the index finger left/right/up/down in the mirrored
+webcam view; hold the direction briefly. Steer early for smooth turns.
+Single fist keeps the heading; palm lands. Keyboard `grid` explicitly returns to
+grid. All apples collected or a blocked path
 returns to the airborne grid automatically. See [Hand Snake](snake-player.md).
 Stop the four existing programs before switching to this separate eight-drone
 fleet. The nineteen-drone automatic Snake below remains available.

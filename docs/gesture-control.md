@@ -2,10 +2,15 @@
 
 The root launcher now runs the [unified gesture hub](hub.md). **Two fists**
 held for 1.2 seconds lands and returns to its ground menu; there, **one / peace /
-three** select formations / playable Snake / hand following. Two index fingers
-held for 1 second arms a grounded selected mode. The controls below describe
+three** start formations / playable Snake / hand following, including takeoff.
+No additional arming/takeoff pose or hands-out-of-camera step is required. Palm
+and single fist do nothing in the hub. The controls below describe
 formation input; standalone modes retain their previous mappings, including
 two fists = airborne grid in the standalone two-hand formation sender.
+
+See the agreed [gesture map and acceptance steps](gesture-map.md). Existing
+one-hand shortcuts remain while custom poses are added gradually. Gesture Lab
+option 6 previews current controls without training or sending commands.
 
 To teach a custom two-hand pose, use [Gesture lab](gesture-lab.md), available
 from Tools option 8. Its offline hub preview applies the same global gesture
@@ -17,12 +22,12 @@ Windows webcam -> MediaPipe 21 hand landmarks -> shared 63-feature normalization
 
 | Label | Current default action |
 | --- | --- |
-| `one` | Take off only after manual arming |
+| `one` | Start Formations from the hub menu; standalone takeoff after arming |
 | `peace` | Continuous heart pulse |
 | `three` | Continuous travelling sine wave |
 | `ok` | Continuous spiral: constant-size back-and-forth rotation (8 seconds) |
-| `fist` | Return to grid |
-| `palm` | Return to verified grid and land |
+| `fist` | No hub command; standalone grid return |
+| `palm` | No hub command; standalone grid return/landing |
 | `moon` | Moon phases after training a distinct single-hand Moon pose |
 
 In the bridge terminal: **a + Enter** arms one takeoff; **x + Enter** requests

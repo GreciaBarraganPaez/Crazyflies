@@ -1,0 +1,17 @@
+{
+  "result": "passed",
+  "hub_flow": "select mode, change pose briefly, one index finger takes off",
+  "manual_arm_required": false,
+  "pose_change_hold_seconds": 0.2,
+  "held_selection_cannot_launch": true,
+  "single_frame_flicker_cannot_release": true,
+  "snake_midcell_turns_verified": 2,
+  "max_planner_install_delay_s": 0.260000000000133,
+  "snake_turn_request_test_phase": 0.5,
+  "spacing_checks_preserved": true,
+  "thumb_steering": "Snake only; folded fingers and extended thumb",
+  "thumb_cannot_promote_to_takeoff": true,
+  "standalone_manual_arming_preserved": true,
+  "offline_tests": 193,
+  "requires_user_camera_acceptance": true
+}

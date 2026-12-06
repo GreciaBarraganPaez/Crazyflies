@@ -1,0 +1,13 @@
+{
+  "date": "2026-12-06",
+  "result": "passed",
+  "offline_tests": 199,
+  "follow_position_source": "one hand palm landmarks, independent of gesture class/confidence",
+  "follow_ignored_pose_commands": true,
+  "two_fists_end_run_preserved": true,
+  "two_hands_pause_tracking": true,
+  "native_hub_check": "reports/simulation/hub.json",
+  "native_ros_domain": 90,
+  "hardware_tested": false,
+  "camera_acceptance": "Restart webcam to load the new tracking behavior; real camera acceptance pending."
+}

@@ -1,0 +1,15 @@
+{
+  "result": "passed",
+  "offline_tests": 195,
+  "mode_selection_starts_takeoff": true,
+  "snake_starts_after_takeoff": true,
+  "gesture_end_run": "two fists held 1.2 seconds",
+  "palm_and_single_fist_disabled_in_all_hub_modes": true,
+  "old_sender_palm_fist_packets_ignored": true,
+  "keyboard_end_action": "land",
+  "keyboard_x_and_q_preserved": true,
+  "follow_calibration_available_from_ground_menu": true,
+  "standalone_controls_unchanged": true,
+  "requires_user_camera_acceptance": true,
+  "live_project_restarted": true
+}
