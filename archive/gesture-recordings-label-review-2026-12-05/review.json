@@ -1,0 +1,29 @@
+{
+  "reason": "User confirmed that Heart was held through the unknown steps in both December 5 recordings.",
+  "sessions_corrected": [
+    "capture-20261205T202043584431",
+    "capture-20261205T203937631366"
+  ],
+  "unknown_rows_relabelled_heart": 83,
+  "raw_sha256": {
+    "heart.csv": "824a20aa7384fc064fc3e1474df3a9d3c1cc8842fab627ecd40aea1613ad5dd4",
+    "unknown.csv": "947970b71270d7c8f1ac9c48f0e369f8d8601e191929bc17095400a0fac07235"
+  },
+  "quarantined_models": [
+    "gesture_svm_two_hands.joblib",
+    "heart-no-augmentation.joblib",
+    "heart-no_augmentation.joblib",
+    "heart-gentle_augmentation.joblib"
+  ],
+  "samples_preserved": 286,
+  "corrected_counts": {
+    "heart": {
+      "capture-20261125T223529440134": 59,
+      "capture-20261205T202043584431": 72,
+      "capture-20261205T203937631366": 66
+    },
+    "unknown": {
+      "capture-20261125T223529440134": 89
+    }
+  }
+}

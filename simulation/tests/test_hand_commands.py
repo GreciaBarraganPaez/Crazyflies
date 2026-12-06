@@ -3,10 +3,23 @@ import unittest
 
 from app.gesture_gate import StableGestureGate
 from app.hand_commands import COMMANDS, SINGLE_POSES, resolve_command
+from app.hand_commands import pair_feedback, select_pair_command
 from simulation.controllers.gesture_bridge import parse_gesture
 
 
 class HandCommandTests(unittest.TestCase):
+    def test_pair_diagnostics_explain_confidence_and_reserved_control_priority(self):
+        for builtin in ('palm','fist','menu','arm'):
+            effective=select_pair_command(builtin,'heart',.99,{'heart','unknown'})
+            joint,reason=pair_feedback('heart',.99,effective)
+            self.assertIn('HEART',joint)
+            self.assertIn('Control takes priority',reason)
+            self.assertEqual(effective,builtin)
+        joint,reason=pair_feedback('heart',.65,'uncertain')
+        self.assertIn('65%',joint)
+        self.assertIn('below 80%',reason)
+        self.assertIn('Other pose',pair_feedback('unknown',.95,'uncertain')[1])
+
     def test_existing_single_hand_controls(self):
         for pose in SINGLE_POSES:
             self.assertEqual(resolve_command([pose]), pose)

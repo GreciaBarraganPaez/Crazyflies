@@ -33,6 +33,7 @@ sys.path.insert(0,str(PROJECT_ROOT))
 from app.gesture_features import FEATURE_COLUMNS, PAIR_FEATURE_COLUMNS, PAIR_NORMALIZATION
 from simulation.core.formation_registry import FORMATIONS
 from app.two_hand_features import PAIR_FEATURE_COLUMNS as UNIFIED_COLUMNS
+from tools.gestures.augmentation import augment_training, ROTATION_DEGREES
 
 
 def load_data(directory: Path, feature_columns=FEATURE_COLUMNS) -> pd.DataFrame:
@@ -80,6 +81,15 @@ def find_group_split(y, groups, test_size=0.25):
     raise ValueError("Cannot make a group holdout containing all labels. Record every gesture in more sessions/people.")
 
 
+def heldout_sessions(y, groups, sessions):
+    if set(sessions)-set(groups): raise ValueError('Requested test session was not found')
+    test = np.isin(groups, sessions)
+    train_idx, test_idx = np.flatnonzero(~test), np.flatnonzero(test)
+    if set(y[train_idx]) != set(y) or set(y[test_idx]) != set(y):
+        raise ValueError('Training and held-out sessions must both contain every label')
+    return train_idx, test_idx
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--two-hands", action="store_true", help="Train a joint two-hand model")
@@ -91,12 +101,22 @@ def main():
     parser.add_argument('--test-size',type=float,default=.25,help='Fraction of independent groups (or frames in random mode) held out')
     parser.add_argument(
         "--mirror-augment", action="store_true",
-        help="Add x-mirrored copies to the training samples to help with opposite-hand gestures.",
+        help="Add horizontally mirrored training copies (one-hand or joint two-hand).",
     )
+    parser.add_argument('--rotate-augment', action='store_true',
+                        help='Add training copies rotated by +/-15 and +/-30 degrees in the image plane.')
+    parser.add_argument('--rotation-degrees',nargs='+',type=float,
+                        help='Custom image-plane angles, e.g. --rotation-degrees -15 15 (requires --rotate-augment)')
+    parser.add_argument('--test-session',nargs='+',help='Explicit held-out person:session IDs; session mode only')
     args = parser.parse_args()
     if not 0 < args.test_size < 1: parser.error('--test-size must be between 0 and 1')
-    if args.two_hands and args.mirror_augment:
-        parser.error("--mirror-augment is only supported for single-hand samples")
+    angles = args.rotation_degrees if args.rotation_degrees is not None else list(ROTATION_DEGREES)
+    if args.rotation_degrees is not None and not args.rotate_augment: parser.error('--rotation-degrees requires --rotate-augment')
+    if not all(np.isfinite(angle) and 0 < abs(angle) <= 45 for angle in angles):
+        parser.error('Rotation angles must be finite, nonzero and within +/-45 degrees')
+    if args.test_session:
+        if args.mode not in ('auto','session'): parser.error('--test-session requires session mode')
+        args.mode = 'session'
     feature_columns = PAIR_FEATURE_COLUMNS if args.two_hands else FEATURE_COLUMNS
     args.data = args.data or PROJECT_ROOT / "data" / (
         "landmarks_two_hands" if args.two_hands else "landmarks"
@@ -138,7 +158,9 @@ def main():
             mode = "random"
 
     try:
-        if mode == "person":
+        if args.test_session:
+            train_idx, test_idx = heldout_sessions(y, session_groups, args.test_session)
+        elif mode == "person":
             train_idx, test_idx = find_group_split(y, data["person_id"].astype(str).to_numpy(),args.test_size)
         elif mode == "session":
             train_idx, test_idx = find_group_split(y, session_groups,args.test_size)
@@ -165,11 +187,14 @@ def main():
             SVC(kernel="rbf", C=3.0, gamma="scale", probability=True, random_state=42),
         )
 
-    train_X, train_y = X[train_idx], y[train_idx]
-    if args.mirror_augment:
-        train_X = np.concatenate([train_X, mirror_features(train_X)], axis=0)
-        train_y = np.concatenate([train_y, train_y], axis=0)
-        print(f"Mirror augmentation ON: fitting {len(train_X)} samples (including mirrors).")
+    # Split real sessions first: transformed relatives never enter the test set.
+    train_X, train_y = augment_training(X[train_idx], y[train_idx],
+        mirror=args.mirror_augment, rotate=args.rotate_augment, rotation_degrees=angles)
+    augmentation = dict(mirror=args.mirror_augment,
+                        rotation_degrees=angles if args.rotate_augment else [],
+                        training_only=True)
+    if args.mirror_augment or args.rotate_augment:
+        print(f'Augmentation ON: fitting {len(train_X)} training samples; held-out examples are unchanged.')
 
     evaluation_model = classifier()
     evaluation_model.fit(train_X, train_y)
@@ -187,6 +212,7 @@ def main():
     (args.reports / "evaluation.txt").write_text(
         f"Split: {mode}\nOriginal train: {len(train_idx)}\nFitted train: {len(train_X)}\n"
         f"Test: {len(test_idx)}\nMirrored training: {args.mirror_augment}\n"
+        f"Rotated training: {args.rotate_augment}\n"
         f"Note: {warning}\n\nAccuracy: {accuracy:.4f}\n\n{report}\n",
         encoding="utf-8",
     )
@@ -222,10 +248,7 @@ def main():
 
     # Retrain on all available data for the actual live demo. Evaluation above
     # remains based only on the held-out partition, not on this final model.
-    full_X, full_y = X, y
-    if args.mirror_augment:
-        full_X = np.concatenate([X, mirror_features(X)], axis=0)
-        full_y = np.concatenate([y, y], axis=0)
+    full_X, full_y = augment_training(X, y, mirror=args.mirror_augment, rotate=args.rotate_augment, rotation_degrees=angles)
     final_model = classifier()
     final_model.fit(full_X, full_y)
     args.model.parent.mkdir(parents=True, exist_ok=True)
@@ -235,12 +258,16 @@ def main():
         "feature_columns": feature_columns,
         "normalization": PAIR_NORMALIZATION if args.two_hands else "wrist-origin/wrist-to-middle-mcp-distance-v1",
         "mirrored_training": args.mirror_augment,
+        "rotated_training": args.rotate_augment,
+        "augmentation": augmentation,
     }, args.model)
     evaluation = dict(split=mode, labels=labels, accuracy=float(accuracy),
         per_class=classification_report(y[test_idx],predicted,labels=labels,zero_division=0,output_dict=True),
         live_threshold=.8, live_accuracy=float(accuracy_score(y[test_idx],live_predicted)),
         live_per_class=classification_report(y[test_idx],live_predicted,labels=labels,zero_division=0,output_dict=True),
         samples={str(k):int(v) for k,v in counts.items()},
+        original_training_samples=len(train_idx), fitted_training_samples=len(train_X),
+        test_samples=len(test_idx), augmentation=augmentation,
         train_sessions=sorted(set(session_groups[train_idx])),
         test_sessions=sorted(set(session_groups[test_idx])),
         feature_columns=feature_columns,

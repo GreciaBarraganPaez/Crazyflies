@@ -4,6 +4,12 @@ For guided recording and candidate evaluation, use **SwarmGesture-Tools.cmd
 option 8**, or `python tools/gestures/gesture_lab.py`. Start with the
 [two-hand heart walkthrough](../../docs/gesture-lab.md). Close the normal webcam
 before recording. The lab keeps candidate models separate from the active model.
+Option **6 Preview current controls** works before a candidate is trained;
+option **7 Gesture map** lists the hub controls. Candidate preview remains option 4.
+Lab candidate training mirrors and rotates training samples after splitting
+sessions; held-out examples stay untouched. These flags are also available on
+`train_model.py`: `--mirror-augment --rotate-augment`, including joint two-hand
+poses. See [augmentation details](../../docs/gesture-lab.md#train-preview-enable).
 
 These utilities support dataset collection, training and debugging. The live
 input app is in `app/`; normal startup does not run these tools.

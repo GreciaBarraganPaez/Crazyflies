@@ -43,3 +43,6 @@ Microsoft/Windows/PowerShell/ModuleAnalysisCache
 
 # The reviewed runtime hand-landmarker asset is included in the repository.
 !models/hand_landmarker.task
+
+# Personal camera calibration; other participants use their own comfortable range.
+data/calibration/*.json

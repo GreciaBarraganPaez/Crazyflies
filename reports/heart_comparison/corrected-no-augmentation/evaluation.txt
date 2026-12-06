@@ -1,0 +1,19 @@
+Split: session
+Original train: 220
+Fitted train: 220
+Test: 126
+Mirrored training: False
+Rotated training: False
+Note: Session-held-out test; a different person's data is still needed for final evaluation.
+
+Accuracy: 1.0000
+
+              precision    recall  f1-score   support
+
+       heart       1.00      1.00      1.00        66
+     unknown       1.00      1.00      1.00        60
+
+    accuracy                           1.00       126
+   macro avg       1.00      1.00      1.00       126
+weighted avg       1.00      1.00      1.00       126
+

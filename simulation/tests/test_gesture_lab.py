@@ -15,9 +15,17 @@ from app.gesture_features import PAIR_FEATURE_COLUMNS, PAIR_NORMALIZATION
 from app.hand_commands import select_pair_command
 from tools.gestures.capture_plan import CapturePlan
 from tools.gestures.gesture_lab import PROJECT_ROOT, audit_dataset, eligible_labels, activate_candidate, validate_candidate
+from tools.gestures.gesture_lab import recording_next_steps, run_action
+from app.control_guide import formation_hints
 
 
 class CaptureTests(unittest.TestCase):
+    def test_unknown_only_plan_never_asks_for_or_labels_a_heart_sample(self):
+        plan=CapturePlan(unknown_only=True)
+        self.assertEqual(len(plan.steps),3)
+        self.assertEqual({step.label for step in plan.steps},{'unknown'})
+        self.assertTrue(all('DO NOT make Heart' in step.hint for step in plan.steps))
+
     def test_countdown_tracking_loss_and_interval(self):
         plan=CapturePlan();plan.toggle(0)
         self.assertIsNone(plan.accept(2.9,True))
@@ -67,10 +75,22 @@ def write_samples(root,label,session,n=30,value=0.):
         if new: writer.writeheader()
         for _ in range(n):
             writer.writerow(dict(label=label,person_id='p01',session_id=session,
-                                 **{key:value for key in PAIR_FEATURE_COLUMNS}))
+                                 **{key:1. if key=='palm_scale_ratio' else value for key in PAIR_FEATURE_COLUMNS}))
 
 
 class ReadinessTests(unittest.TestCase):
+    def test_next_step_counts_valid_sessions_for_selected_pose_and_unknown(self):
+        with TemporaryDirectory() as tmp:
+            write_samples(tmp,'heart','a',100)
+            write_samples(tmp,'unknown','a',100)
+            write_samples(tmp,'heart','too-short',29)
+            advice='\n'.join(recording_next_steps(audit_dataset(tmp),'heart'))
+            self.assertIn('heart: 1 more independent session',advice)
+            self.assertIn('unknown: 1 more independent session',advice)
+            self.assertNotIn('moon:',advice)
+            write_samples(tmp,'heart','b');write_samples(tmp,'unknown','b')
+            self.assertIn('ready to train',recording_next_steps(audit_dataset(tmp),'heart')[0])
+
     def test_many_frames_in_one_session_are_not_independent_sessions(self):
         with TemporaryDirectory() as tmp:
             write_samples(tmp,'heart','a',100)
@@ -86,6 +106,65 @@ class ReadinessTests(unittest.TestCase):
             before=path.read_bytes();audit=audit_dataset(tmp)
             self.assertTrue(audit['errors']);self.assertEqual(eligible_labels(audit),[])
             self.assertEqual(path.read_bytes(),before)
+
+
+class RecordingPersistenceTests(unittest.TestCase):
+    def test_readback_counts_only_new_rows_from_the_current_session(self):
+        from tools.gestures.record_gestures import append_sample, session_counts, verify_saved_counts
+        with TemporaryDirectory() as tmp:
+            path=Path(tmp)/'heart.csv'
+            columns=['label','person_id','session_id']
+            row=dict(label='heart',person_id='p01',session_id='new')
+            append_sample(path,{**row,'session_id':'old'},columns)
+            before=session_counts([path],'p01','new')
+            for _ in range(3): append_sample(path,row,columns)
+            self.assertEqual(verify_saved_counts(before,Counter(heart=3),[path],'p01','new'),Counter(heart=3))
+
+    def test_missing_saved_rows_are_reported_without_rewriting_recordings(self):
+        from tools.gestures.record_gestures import verify_saved_counts
+        with TemporaryDirectory() as tmp:
+            write_samples(tmp,'heart','new',n=29)
+            path=Path(tmp)/'heart.csv';before=path.read_bytes()
+            with self.assertRaisesRegex(RuntimeError,'save mismatch'):
+                verify_saved_counts(Counter(),Counter(heart=60),[path],'p01','new')
+            self.assertEqual(path.read_bytes(),before)
+
+
+class PreviewWorkflowTests(unittest.TestCase):
+    def test_current_preview_uses_live_defaults_even_when_a_candidate_exists(self):
+        with TemporaryDirectory() as tmp:
+            candidate,_=make_candidate(tmp)
+            before=candidate.read_bytes()
+            with patch('tools.gestures.gesture_lab.CANDIDATE',candidate), patch('tools.gestures.gesture_lab.subprocess.run') as run, patch('builtins.print'):
+                run_action('preview-current',SimpleNamespace(camera=2))
+            command=run.call_args.args[0]
+            self.assertIn('--hub-preview',command)
+            self.assertEqual(command[-2:],['--camera','2'])
+            for flag in ('--send','--hub','--pair-model'): self.assertNotIn(flag,command)
+            self.assertEqual(candidate.read_bytes(),before)
+
+    def test_candidate_preview_explicitly_selects_candidate_without_sending(self):
+        with TemporaryDirectory() as tmp:
+            candidate,_=make_candidate(tmp)
+            with patch('tools.gestures.gesture_lab.CANDIDATE',candidate), patch('tools.gestures.gesture_lab.subprocess.run') as run, patch('builtins.print'):
+                run_action('preview',SimpleNamespace(camera=0))
+            command=run.call_args.args[0]
+            self.assertEqual(command[-2:],['--pair-model',str(candidate)])
+            self.assertNotIn('--send',command)
+
+    def test_missing_candidate_does_not_open_camera_or_start_training(self):
+        with TemporaryDirectory() as tmp:
+            with patch('tools.gestures.gesture_lab.CANDIDATE',Path(tmp)/'missing.joblib'), patch('tools.gestures.gesture_lab.subprocess.run') as run:
+                with self.assertRaisesRegex(ValueError,'Preview current controls'):
+                    run_action('preview',SimpleNamespace(camera=0))
+                run.assert_not_called()
+
+    def test_partial_model_guide_keeps_only_uncovered_builtin_pairs(self):
+        hints='\n'.join(formation_hints(['moon','heart','unknown']))
+        self.assertIn('MOON: trained two-hand pose',hints)
+        self.assertNotIn('Two PEACE signs: MOON',hints)
+        self.assertIn('Two OK signs: HELIX',hints)
+        self.assertIn('Peace: HEART',hints)
 
 
 def make_candidate(root,labels=('heart','unknown')):
@@ -149,9 +228,12 @@ class TrainingPipelineTests(unittest.TestCase):
             write_samples(data,'moon','old',n=8,value=0.)
             candidate=root/'candidate.joblib';reports=root/'reports'
             result=subprocess.run([sys.executable,str(PROJECT_ROOT/'tools/gestures/train_model.py'),
-                '--two-hands','--mode','session','--test-size','.5','--data',str(data),'--labels','heart','sine','unknown',
+                '--two-hands','--mirror-augment','--rotate-augment','--mode','session','--test-size','.5','--data',str(data),'--labels','heart','sine','unknown',
                 '--model',str(candidate),'--reports',str(reports)],capture_output=True,text=True,timeout=45)
             self.assertEqual(result.returncode,0,result.stdout+result.stderr)
             evaluation=validate_candidate(candidate,reports/'evaluation.json')
             self.assertEqual(set(evaluation['labels']),{'heart','sine','unknown'})
             self.assertFalse(set(evaluation['train_sessions']) & set(evaluation['test_sessions']))
+            self.assertEqual(evaluation['fitted_training_samples'],10*evaluation['original_training_samples'])
+            self.assertEqual(evaluation['original_training_samples']+evaluation['test_samples'],240)
+            self.assertTrue(evaluation['augmentation']['training_only'])

@@ -1,0 +1,113 @@
+{
+  "purpose": "Exploratory comparison on identical held-out sessions after user-confirmed label corrections",
+  "selected": "corrected-no-augmentation",
+  "selection_reason": "Both variants meet the live threshold gate; retain the simpler model for initial camera acceptance.",
+  "active_model_changed": false,
+  "variants": {
+    "corrected-no-augmentation": {
+      "accuracy": 1.0,
+      "live_accuracy": 1.0,
+      "live_per_class": {
+        "heart": {
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1-score": 1.0,
+          "support": 66.0
+        },
+        "unknown": {
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1-score": 1.0,
+          "support": 60.0
+        },
+        "accuracy": 1.0,
+        "macro avg": {
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1-score": 1.0,
+          "support": 126.0
+        },
+        "weighted avg": {
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1-score": 1.0,
+          "support": 126.0
+        }
+      },
+      "samples": {
+        "heart": 197,
+        "unknown": 149
+      },
+      "train_sessions": [
+        "p01:capture-20261125T223529440134",
+        "p01:capture-20261205T202043584431"
+      ],
+      "test_sessions": [
+        "p01:capture-20261205T203937631366",
+        "p01:capture-20261205T204917928209"
+      ],
+      "test_samples": 126,
+      "original_training_samples": 220,
+      "fitted_training_samples": 220,
+      "augmentation": {
+        "mirror": false,
+        "rotation_degrees": [],
+        "training_only": true
+      }
+    },
+    "corrected-gentle-augmentation": {
+      "accuracy": 0.9841269841269841,
+      "live_accuracy": 1.0,
+      "live_per_class": {
+        "heart": {
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1-score": 1.0,
+          "support": 66.0
+        },
+        "unknown": {
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1-score": 1.0,
+          "support": 60.0
+        },
+        "accuracy": 1.0,
+        "macro avg": {
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1-score": 1.0,
+          "support": 126.0
+        },
+        "weighted avg": {
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1-score": 1.0,
+          "support": 126.0
+        }
+      },
+      "samples": {
+        "heart": 197,
+        "unknown": 149
+      },
+      "train_sessions": [
+        "p01:capture-20261125T223529440134",
+        "p01:capture-20261205T202043584431"
+      ],
+      "test_sessions": [
+        "p01:capture-20261205T203937631366",
+        "p01:capture-20261205T204917928209"
+      ],
+      "test_samples": 126,
+      "original_training_samples": 220,
+      "fitted_training_samples": 1320,
+      "augmentation": {
+        "mirror": true,
+        "rotation_degrees": [
+          -15.0,
+          15.0
+        ],
+        "training_only": true
+      }
+    }
+  }
+}

@@ -33,3 +33,19 @@ model; saving CSV rows alone does not change live recognition.
 Keep one consistent pose per label and retain separate sessions for evaluation.
 Unknown examples must not deliberately duplicate valid poses in the same model.
 No recording was relabeled or synthesized during branch integration.
+
+## Heart label review, 5 December
+
+The user confirmed that Heart was held through the unknown steps in both early
+December 5 sessions. Those 83 rows were relabelled Heart, preserving all other
+coordinates and metadata. Original CSVs, the review manifest and invalidated
+model evaluations are retained in
+`archive/gesture-recordings-label-review-2026-12-05/`. They remain outside normal
+training. The corrected dataset has 197 Heart examples across three sessions;
+a separate other-pose recording added 60 verified unknown examples, bringing
+unknown to 149 examples across two sessions.
+
+New recordings first use a local recovery file, then merge and verify the
+project CSVs. The camera acceptance candidate and comparison are described in
+`reports/heart_comparison/corrected-comparison.json`. Candidate evaluation is
+within one participant; it is not evidence of generalization to new people.

@@ -10,7 +10,7 @@ class CaptureStep:
 
 
 class CapturePlan:
-    def __init__(self, formation='heart', interval=.4):
+    def __init__(self, formation='heart', interval=.4, unknown_only=False):
         pose = 'Make a heart with BOTH hands' if formation == 'heart' else f'Hold your chosen TWO-hand {formation} pose'
         self.steps = (
             CaptureStep(formation, pose+'; vary the angle slightly'),
@@ -19,6 +19,12 @@ class CapturePlan:
             CaptureStep('unknown', 'Other poses: two peace signs and two OK signs'),
             CaptureStep('unknown', 'Near misses and transitions; keep BOTH hands visible'),
         )
+        if unknown_only:
+            self.steps = (
+                CaptureStep('unknown', 'OTHER poses only: palms, fists, index fingers; DO NOT make Heart'),
+                CaptureStep('unknown', 'Two peace signs and two OK signs; DO NOT make Heart'),
+                CaptureStep('unknown', 'Relax/open hands and keep them separate; DO NOT make Heart'),
+            )
         self.interval = interval
         self.index = 0
         self.counts = [0]*len(self.steps)

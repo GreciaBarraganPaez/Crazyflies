@@ -14,7 +14,9 @@ from __future__ import annotations
 
 import argparse
 import csv
+from collections import Counter
 from datetime import datetime, timezone
+import os
 from pathlib import Path
 import time
 
@@ -32,6 +34,7 @@ from app.gesture_features import (
 from app.hand_commands import SINGLE_POSES
 from simulation.core.formation_registry import FORMATIONS
 from tools.gestures.capture_plan import CapturePlan
+from tools.gestures.recording_store import RecordingStore
 
 LABELS = (*sorted(SINGLE_POSES | set(FORMATIONS)), "clock_positive", "clock_negative", "unknown")
 PENDING_PAIR_LABELS = ("interlocking_circles",)
@@ -45,11 +48,13 @@ def arguments():
     parser.add_argument("--person", required=True, help="Anonymous participant ID, e.g. p01")
     parser.add_argument("--session", help="Session ID; guided recordings generate a fresh ID by default")
     parser.add_argument("--guided", action="store_true", help="Guide a formation pose and negative examples in one two-hand session")
+    parser.add_argument('--unknown-only',action='store_true',help='Guided other-pose examples only; keep the existing formation recordings')
     parser.add_argument("--camera", type=int, default=0)
     parser.add_argument("--interval", type=float, default=0.4, help="Seconds between saved frames")
     parser.add_argument("--model", default=str(PROJECT_ROOT/"models/hand_landmarker.task"), help="MediaPipe .task model path")
     parser.add_argument("--output", default=None, help="Optional CSV path")
     args = parser.parse_args()
+    if args.unknown_only and not args.guided: parser.error('--unknown-only requires --guided')
     if args.guided:
         args.two_hands = True
         if args.label not in FORMATIONS or args.output:
@@ -74,6 +79,28 @@ def append_sample(path: Path, row: dict, columns):
         if is_new:
             writer.writeheader()
         writer.writerow(row)
+        f.flush()
+        os.fsync(f.fileno())
+
+
+def session_counts(paths, person, session):
+    counts = Counter()
+    for path in paths:
+        if not path.is_file() or not path.stat().st_size: continue
+        with path.open(newline='', encoding='utf-8') as stream:
+            for row in csv.DictReader(stream):
+                if row.get('person_id') == person and row.get('session_id') == session:
+                    counts[row['label']] += 1
+    return counts
+
+
+def verify_saved_counts(before, expected, paths, person, session):
+    after = session_counts(paths, person, session)
+    actual = Counter({label: after[label]-before[label] for label in before.keys() | after.keys()})
+    if actual != expected:
+        raise RuntimeError(f'Recording save mismatch: attempted {dict(expected)}, found {dict(actual)} new rows. '
+                           'Existing files are retained. Check synchronization before recording again.')
+    return actual
 
 
 def main():
@@ -98,7 +125,7 @@ def main():
         if args.output
         else PROJECT_ROOT / "data" / dataset / args.person / f"{args.label}.csv"
     )
-    plan = CapturePlan(args.label, args.interval) if args.guided else None
+    plan = CapturePlan(args.label, args.interval, unknown_only=args.unknown_only) if args.guided else None
     def output_for(label): return outfile.with_name(label+'.csv') if plan else outfile
     paths = [output_for(args.label), output_for('unknown')] if plan else [outfile]
     for path in paths:
@@ -107,6 +134,8 @@ def main():
                 if next(csv.reader(f), None) != columns:
                     raise SystemExit(f"Incompatible CSV header in {path}. Choose a different output path.")
 
+    before = session_counts(paths, args.person, args.session)
+    expected = Counter()
     opts = vision.HandLandmarkerOptions(
         base_options=mp_python.BaseOptions(model_asset_path=str(model)),
         running_mode=vision.RunningMode.VIDEO,
@@ -117,6 +146,8 @@ def main():
     cam = cv2.VideoCapture(args.camera)
     if not cam.isOpened():
         raise SystemExit(f"Cannot open camera {args.camera}")
+    store = RecordingStore({args.label:output_for(args.label),
+                            **({'unknown':output_for('unknown')} if plan else {})}, columns)
 
     recording = False
     saved = 0
@@ -126,6 +157,8 @@ def main():
 
     print(f"Label: {args.label} | participant: {args.person} | file: {outfile}")
     print(f'Session: {args.session}')
+    if args.unknown_only: print('OTHER POSES ONLY: do not make Heart. Your Heart examples are already saved.')
+    print(f'Local recovery file: {store.path}; dataset files are merged on exit.')
     if plan: print('Guided capture: R starts a 3-second countdown; N advances a completed step. No drone commands are sent.')
     print("R = start/pause, Q/Esc = quit. Move/rotate hand slightly to diversify samples.")
     try:
@@ -171,7 +204,8 @@ def main():
                                 "captured_utc": datetime.now(timezone.utc).isoformat(),
                                 **dict(zip(feature_columns, map(float, features))),
                             }
-                            append_sample(output_for(capture_label), row, columns)
+                            store.append(row)
+                            expected[capture_label] += 1
                             saved += 1
                             last_capture = now
 
@@ -204,7 +238,9 @@ def main():
     finally:
         cam.release()
         cv2.destroyAllWindows()
-        print(f"Saved {saved} new samples to {outfile}")
+        store.publish(expected)
+        counts = verify_saved_counts(before, expected, paths, args.person, args.session)
+        print(f"Verified {sum(counts.values())} new saved samples: {dict(counts)}; dataset: {outfile.parent}")
 
 
 if __name__ == "__main__":
