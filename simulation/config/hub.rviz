@@ -97,7 +97,7 @@ Visualization Manager:
         swarmgesture_halo: true
       Topic:
         Depth: 5
-        Durability Policy: Volatile
+        Durability Policy: Transient Local
         History Policy: Keep Last
         Reliability Policy: Reliable
         Value: /swarmgesture/markers
@@ -148,7 +148,7 @@ Visualization Manager:
   Views:
     Current:
       Class: rviz_default_plugins/Orbit
-      Distance: 26.0
+      Distance: 18.0
       Enable Stereo Rendering:
         Stereo Eye Separation: 0.05999999865889549
         Stereo Focal Distance: 1
@@ -157,7 +157,7 @@ Visualization Manager:
       Focal Point:
         X: -0.07494032382965088
         Y: -0.21838480234146118
-        Z: 6.0
+        Z: 3.2
       Focal Shape Fixed Size: true
       Focal Shape Size: 0.05000000074505806
       Invert Z Axis: false

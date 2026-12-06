@@ -65,8 +65,7 @@ def main():
             assert sum(marker.ns=='swarmgesture_drone' for marker in snapshots[-1].markers)==19
             exchange('select_follow')
             assert status['mode']=='follow', status
-            exchange('arm'); assert status['armed'],status
-            exchange('one')
+            assert status['state'] in ('taking_off','ready'),status
             deadline=time.monotonic()+10
             while time.monotonic()<deadline:
                 exchange()
@@ -77,7 +76,20 @@ def main():
             while time.monotonic()-start<3:
                 exchange('track',[.8,.35]);time.sleep(.1)
             assert status['state']=='following',status
-            exchange('menu')
+            assert status['follow']['state']=='tracking',status
+            deadline=time.monotonic()+8
+            while time.monotonic()<deadline:
+                exchange()
+                caption_seen=bool(snapshots and any(marker.ns=='hub' and marker.id==0 and 'HOVER' in marker.text
+                                                   for marker in snapshots[-1].markers))
+                drone=next((marker for marker in snapshots[-1].markers if marker.ns=='swarmgesture_drone' and marker.id==0),None) if snapshots else None
+                blue=drone is not None and abs(drone.color.b-1.)<.01 and abs(drone.color.g-.65)<.01
+                if status['follow']['state']=='hover' and caption_seen and blue:break
+                time.sleep(.1)
+            else:raise AssertionError(('Follow loss/hover marker feedback failed',status))
+            exchange('track',[.4,.4])
+            assert status['follow']['state']=='tracking',status
+            exchange('land')
             deadline=time.monotonic()+20
             while time.monotonic()<deadline:
                 exchange()
@@ -87,9 +99,11 @@ def main():
             assert all(child.poll() is None for child in children)
             assert 'FOLLOW' in seen_modes,seen_modes
             result=dict(result='passed',real_ros_launch=True,embedded_flight_controller=True,
-                        measured_ground_confirmation=True,udp_handshake=True,gesture_arm_and_takeoff=True,
+                        measured_ground_confirmation=True,udp_handshake=True,mode_selection_starts_takeoff=True,
+                        keyboard_land_returns_menu=True,
                         hand_tracking_stream=True,mode_return=True,marker_process_running=True,
-                        retained_marker_array=True,marker_drone_count=19,mode_colors_updated=True)
+                        retained_marker_array=True,marker_drone_count=19,mode_colors_updated=True,
+                        follow_hover_caption_and_color=True,follow_resumes_after_loss=True)
             (REPORTS_DIR/'hub-startup.json').write_text(json.dumps(result,indent=2)+'\n')
             print('HUB_TRANSPORT_PASS '+json.dumps(result))
     finally:

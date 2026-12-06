@@ -23,6 +23,7 @@ class HubController:
         self.grid_arrived = grid_arrived
         self.mode = None
         self.returning = False
+        self.snake_autostart = False
         self.epoch = 0
         self.session = uuid.uuid4().hex
         self.message = 'Choose 1 formations / 2 Snake / 3 follow'
@@ -35,6 +36,9 @@ class HubController:
         if controllers is None:
             raise ValueError('HubApp must provide the three mode controllers')
         self.controllers = controllers
+        for controller in self.controllers.values():
+            controller.takeoff_requires_arm=False
+            controller.mode_selection_takes_off=True
 
     @property
     def active(self): return self.controllers[self.mode] if self.mode else None
@@ -51,10 +55,16 @@ class HubController:
         return self.state == 'grounded' and self.grid_arrived is not None and self.grid_arrived.at(points, tolerance=.15)
 
     def status(self, client=None):
-        return dict(session=self.session, epoch=self.epoch, mode=self.mode or 'menu',
+        status = dict(session=self.session, epoch=self.epoch, mode=self.mode or 'menu',
                     phase='returning' if self.returning else 'menu' if self.mode is None else 'active',
                     state=self.state, armed=self.armed, message=self.message,
+                    manual_arming=False,
+                    mode_selection_takes_off=True,
                     ack=self.acks.get(client, -1))
+        if self.mode=='follow':
+            feedback=getattr(self.active,'tracking_status',None)
+            status['follow']=feedback() if feedback else dict(state='idle',age=None,speed=0.)
+        return status
 
     def process_packet(self, data):
         try: packet = decode(data)
@@ -64,7 +74,7 @@ class HubController:
         if packet.get('session') != self.session: return encode(**self.status(client))
         # One enabled camera owns commands; another preview cannot take over a flight.
         now = time.monotonic()
-        global_action = action in ('palm', 'menu', 'arm')
+        global_action = action in ('land', 'menu')
         if self.owner not in (None, client) and now-self.owner_seen < 3 and not global_action:
             return encode(**self.status(client))
         if action != 'track' and packet['seq'] <= self.acks.get(client, -1):
@@ -90,7 +100,10 @@ class HubController:
         self.mode = mode
         self.epoch += 1
         self.active.armed = False
-        self.message = mode+': release pose; two index fingers to arm, then one to take off'
+        self.snake_autostart = mode=='snake'
+        self.active.arm(quiet=True)
+        self.active.handle('one')
+        self.message = mode+': taking off; two fists ends the run'
         print(self.message, flush=True)
 
     def arm(self, now=None):
@@ -99,18 +112,20 @@ class HubController:
             self.message = 'Armed: release pose, then show one finger to take off'
 
     def handle(self, label, now=None):
-        if label == 'menu':
+        if label in ('menu','land'):
             if self.mode is None: return
+            self.snake_autostart = False
             self.returning = True
             self.message = 'Landing; wait for verified ground before selecting another mode'
-            self.active.land('Two fists: return to menu', now)
+            self.active.land('End run: return to menu', now)
             return
+        # Older senders cannot reintroduce the removed gesture commands.
+        # Keyboard fallbacks use a separate explicit 'land' action.
+        if label in ('palm','fist','arm','one'): return
         if self.returning:
-            if label == 'palm': self.active.land('Palm', now)
             return
         if label.startswith('select_'):
             self.select(label.removeprefix('select_'))
-        elif label == 'arm': self.arm(now)
         elif self.active:
             self.active.handle(label, now)
 
@@ -119,6 +134,12 @@ class HubController:
 
     def update(self, now=None):
         if self.active: self.active.update(now)
+        if self.snake_autostart and not self.returning and self.mode=='snake' and self.state=='ready':
+            self.snake_autostart = False
+            self.active.handle('peace',now)
+            self.message = 'Snake running: point index or thumb; two fists ends the run'
+        elif self.mode=='snake' and not self.returning and self.state=='ready':
+            self.message = 'Snake at grid: peace restarts; two fists ends the run'
         if self.returning and self.grounded():
             self.active.armed = False
             self.mode = None

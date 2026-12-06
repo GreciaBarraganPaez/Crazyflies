@@ -102,14 +102,14 @@ class SimulationController:
         self.current_goals = points
         return True
 
-    def arm(self, now=None):
+    def arm(self, now=None, quiet=False):
         now = self.clock() if now is None else now
         self.update(now)
         if self.state != 'grounded':
             print('Cannot arm: land first.', flush=True)
             return
         self.armed = True
-        print('ARMED: show one finger to take off from the starting grid.', flush=True)
+        if not quiet: print('ARMED: show one finger to take off from the starting grid.', flush=True)
 
     def _start_shape(self, shape, now):
         if self.current_goals != self.home or self.state != 'ready':
@@ -249,7 +249,10 @@ class SimulationController:
             self.next_shape = None
             self.land_after_grid = False
             self.queued_gesture = None
-            print('Landing interval finished (simulated timing). Press a + Enter to arm again.', flush=True)
+            next_step=('Press a + Enter to arm again.' if getattr(self,'takeoff_requires_arm',True) else
+                       'Show one finger to take off again, or two fists for the menu.')
+            if getattr(self,'mode_selection_takes_off',False):next_step='Run ended; wait for the ground menu and choose 1/2/3.'
+            print('Landing interval finished (simulated timing). '+next_step, flush=True)
         if self.state in ('ready', 'showing') and self.queued_gesture:
             label = self.queued_gesture
             self.queued_gesture = None

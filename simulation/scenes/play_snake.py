@@ -2,6 +2,8 @@
 from dataclasses import dataclass,replace
 from functools import lru_cache
 import math
+import numpy as np
+from simulation.core.blended_transitions import bezier_controls
 from .snake import ScenePlan
 from .trajectories import rest,segment,compile_states,certificate,fleet_join
 
@@ -120,3 +122,27 @@ def step_plan(scene,direction=None):
     if bound is None:return exit_plan(scene.states())
     return ScenePlan(paths,after,'launch' if food is not None else 'move',bound,1,
                      ('eat' if food is not None else 'move',))
+
+
+def retarget_plan(scene,start,duration,direction):
+    """Turn at the approaching cell instead of committing another whole cell.
+
+    The partial-cell join starts at the native p/v/a and ends on the updated
+    route's p/v/a. Apple launches keep their existing complete pickup motion.
+    """
+    if duration < .55:return None
+    candidate=step_plan(scene,direction)
+    if candidate.kind!='move' or candidate.after is None:return None
+    goals=candidate.after.states()
+    joins=tuple(segment(a,b,duration) for a,b in zip(start,goals))
+    def states(t):return tuple(tuple(piece.evaluate(t,d) for d in range(3)) for piece in joins)
+    paths=compile_states(states,duration)
+    for pieces in zip(*paths):
+        controls=bezier_controls(pieces);dt=pieces[0].duration
+        velocity=(controls[:,1:]-controls[:,:-1])*5/dt
+        acceleration=(velocity[:,1:]-velocity[:,:-1])*4/dt
+        if np.linalg.norm(velocity,axis=2).max()>1.3 or np.linalg.norm(acceleration,axis=2).max()>4.:
+            return None
+    bound=certificate(paths)
+    if bound is None:return None
+    return ScenePlan(paths,candidate.after,'move',bound,1,('move',))

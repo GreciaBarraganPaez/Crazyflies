@@ -13,7 +13,8 @@ def main():
     parser.add_argument('--port',type=int,default=5055)
     args=parser.parse_args()
     print('Hub control runs in terminal 1. Enable webcam with E; two fists=land/menu.',flush=True)
-    print('Keyboard fallback: a=arm, x=land, menu=land/menu; q closes this console.',flush=True)
+    print('Choosing 1/2/3 starts the selected mode and takeoff; two fists ends the run.',flush=True)
+    print('Keyboard fallback: x=land, menu=land/menu; q closes this console.',flush=True)
     seq=0; status=None; previous=None
     with socket.socket(socket.AF_INET,socket.SOCK_DGRAM) as udp:
         udp.settimeout(.25)
@@ -23,7 +24,7 @@ def main():
                 if sys.stdin.isatty() and select.select([sys.stdin],[],[],0)[0]:
                     key=sys.stdin.readline().strip().lower()
                     if key=='q':break
-                    action={'a':'arm','x':'palm','menu':'menu'}.get(key,'status')
+                    action={'x':'land','menu':'menu'}.get(key,'status')
                 packet=dict(client='hub-console',action=action)
                 if action!='status':
                     if not status:continue

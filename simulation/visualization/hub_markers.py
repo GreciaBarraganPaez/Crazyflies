@@ -10,6 +10,7 @@ from rclpy.clock_type import ClockType
 from simulation.visualization.drone_markers import DroneMarkers
 from simulation.visualization.snake_markers import COLORS
 from simulation.scenes.play_snake import WIDTH, HEIGHT, CELL, BASE_Z
+from simulation.core.follow_status import follow_message
 
 
 class HubMarkers(DroneMarkers):
@@ -18,6 +19,7 @@ class HubMarkers(DroneMarkers):
         self.caption = 'GESTURE MENU: 1 formations | 2 Snake | 3 follow'
         self.roles = ('parked',)*8
         self.head = None
+        self.follow = {}
         qos = QoSProfile(depth=1, durability=DurabilityPolicy.TRANSIENT_LOCAL)
         super().__init__(marker_qos=qos)
         self.destroy_timer(self.timer)
@@ -32,6 +34,8 @@ class HubMarkers(DroneMarkers):
         if not isinstance(data, dict): return
         self.mode = data.get('mode', 'menu')
         self.caption = f'{self.mode.upper()} | {data.get("state", "")} | {data.get("message", "")}'
+        self.follow = data.get('follow') if isinstance(data.get('follow'),dict) else {}
+        if self.mode=='follow': self.caption += ' | '+follow_message(self.follow)
 
     def receive_snake(self, message):
         try: data = json.loads(message.data)
@@ -43,7 +47,9 @@ class HubMarkers(DroneMarkers):
 
     def make_marker(self, name, index, color, kind):
         if self.mode == 'snake': color = COLORS[self.roles[index]] if index < 8 else (.13, .18, .22)
-        elif self.mode == 'follow': color = (1., .7, .08) if index == 0 else (.13, .18, .22)
+        elif self.mode == 'follow':
+            active_color = {'tracking':(.15,1.,.4),'braking':(1.,.55,.08),'hover':(.2,.65,1.)}.get(self.follow.get('state'),(1.,.7,.08))
+            color = active_color if index == 0 else (.13, .18, .22)
         return super().make_marker(name, index, color, kind)
 
     def decorate_markers(self, array):

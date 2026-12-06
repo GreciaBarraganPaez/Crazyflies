@@ -4,7 +4,7 @@ from pathlib import Path
 import unittest
 from types import SimpleNamespace
 from app.hand_steering import HandSteering
-from simulation.scenes.play_snake import PlayerScene,DRONES,HOME,TICK,world,step_plan,enter_plan
+from simulation.scenes.play_snake import PlayerScene,DRONES,HOME,TICK,world,step_plan,enter_plan,retarget_plan
 from simulation.scenes.trajectories import evaluate,rest
 from simulation.controllers.play_snake_controller import PlayerController
 from simulation.tests.helpers import FakeSwarm
@@ -15,6 +15,23 @@ from simulation.controllers.gesture_bridge import parse_gesture
 from simulation.tests.helpers import scripted_direction
 
 class PlaySnakeTests(unittest.TestCase):
+    def test_midcell_turn_changes_the_approaching_cell_and_joins_native_state(self):
+        scene=PlayerScene();straight=step_plan(scene,'right')
+        for fraction in (.25,.5,.75):
+            elapsed=straight.duration*fraction
+            native=tuple(evaluate(path,elapsed) for path in straight.paths)
+            turn=retarget_plan(scene,native,straight.duration-elapsed,'up')
+            self.assertIsNotNone(turn)
+            self.assertEqual(turn.after.heading,(0,1))
+            self.assertEqual(turn.after.body[0],straight.after.body[0])
+            self.assertGreaterEqual(turn.bound,.52)
+            for i,path in enumerate(turn.paths):
+                for d in range(3):
+                    self.assertLess(math.dist(evaluate(path,0)[d],native[i][d]),1e-7)
+                    self.assertLess(math.dist(evaluate(path,turn.duration)[d],turn.after.states()[i][d]),1e-6)
+        native=tuple(evaluate(path,2.1) for path in straight.paths)
+        self.assertIsNone(retarget_plan(scene,native,.3,'up'))
+
     @classmethod
     def setUpClass(cls):
         cls.cases=[];scene=PlayerScene()
@@ -79,6 +96,19 @@ class PlaySnakeTests(unittest.TestCase):
 
 
 class SteeringTests(unittest.TestCase):
+    def test_single_fist_does_not_stop_play_but_keyboard_grid_and_palm_still_work(self):
+        swarm=FakeSwarm();swarm.allcfs.crazyfliesByName={n:swarm.allcfs.crazyfliesByName[n] for n in DRONES}
+        controller=PlayerController(swarm,lambda:True);sent=[];controller.send_command=sent.append
+        controller.state='snake'
+        controller.handle('fist')
+        self.assertEqual(controller.state,'snake');self.assertEqual(sent,[])
+        controller.keyboard_command('grid')
+        self.assertEqual(sent[-1],dict(action='return'))
+        self.assertTrue(controller.returning)
+        controller=PlayerController(swarm,lambda:True);controller.send_command=sent.append;controller.state='snake'
+        controller.handle('palm')
+        self.assertTrue(controller.land_after_grid)
+
     def test_four_directions_dwell_repeat_and_neutral(self):
         for x,y,direction in ((.1,.5,'left'),(.9,.5,'right'),(.5,.1,'up'),(.5,.9,'down')):
             gate=HandSteering()

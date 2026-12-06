@@ -1,8 +1,10 @@
 """Native finite hand-follow segments; lost input decelerates into a hover."""
 import time
+import math
 import cffirmware as firm
 from crazyflie_sim.crazyflie_sil import TrajectoryPolynomialPiece
 from simulation.core.follow_motion import STEP, camera_target, step
+from simulation.core.follow_status import TRACKING_TIMEOUT, tracking_state
 
 
 class HandFollowRuntime:
@@ -13,11 +15,18 @@ class HandFollowRuntime:
         self.last_input = -float('inf')
         self.due = 0.
         self.sequence = -1
+        self.speed = 0.
 
     def clear(self):
         self.active = False
         self.target = None
         self.sequence = -1
+        self.speed = 0.
+
+    def status(self):
+        age=max(0.,time.monotonic()-self.last_input) if self.active else None
+        return dict(state=tracking_state(self.active,age,self.speed),
+                    age=round(age,2) if age is not None else None, speed=round(self.speed,3))
 
     def command(self, data):
         if data.get('action') == 'stop':
@@ -42,7 +51,8 @@ class HandFollowRuntime:
         ev = firm.plan_current_goal(cf.planner, now)
         state = tuple(tuple(getattr(v, k) for k in ('x', 'y', 'z'))
                       for v in (ev.pos, ev.vel, ev.acc))
-        target = self.target if time.monotonic()-self.last_input < .6 else state[0]
+        self.speed = math.sqrt(sum(v*v for v in state[1]))
+        target = self.target if time.monotonic()-self.last_input < TRACKING_TIMEOUT else state[0]
         try:
             # Replan before the finite native trajectory ends. At its exact end
             # firmware enters a stopped state, which would reset v/a every tick.

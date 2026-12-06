@@ -12,9 +12,11 @@ from simulation.controllers.hub_controller import HubController
 
 class Flight:
     def __init__(self): self.state='grounded'; self.armed=False; self.calls=[]
-    def arm(self, now=None): self.armed=True; self.calls.append('arm')
+    def arm(self, now=None, quiet=False): self.armed=True; self.calls.append('arm')
     def update(self, now=None): pass
-    def handle(self, label, now=None): self.calls.append(label)
+    def handle(self, label, now=None):
+        self.calls.append(label)
+        if label=='one':self.state='taking_off';self.armed=False
     def land(self, reason='Land', now=None): self.armed=False; self.state='landing'; self.calls.append('land')
 
 
@@ -24,6 +26,14 @@ class Ground:
 
 
 class HubTests(unittest.TestCase):
+    def test_follow_feedback_is_reported_without_changing_lifecycle_state(self):
+        self.hub.select('follow')
+        self.hub.active.tracking_status=lambda:dict(state='hover',age=1.2,speed=.01)
+        status=json.loads(self.hub.process_packet(encode(client='test',action='status')))
+        self.assertEqual(status['follow']['state'],'hover')
+        self.assertEqual(status['state'],'taking_off')
+        self.assertFalse(status['armed'])
+
     def setUp(self):
         self.flights={mode:Flight() for mode in ('formations','snake','follow')}
         self.ground=Ground()
@@ -32,11 +42,22 @@ class HubTests(unittest.TestCase):
     def packet(self, action, seq=1, **extra):
         return encode(client='camera', action=action, seq=seq, session=self.hub.session, epoch=self.hub.epoch, **extra)
 
-    def test_selection_never_takes_off_or_arms(self):
+    def test_selection_takes_off_automatically_once(self):
         self.hub.process_packet(self.packet('select_formations'))
         self.assertEqual(self.hub.mode,'formations')
-        self.assertEqual(self.flights['formations'].calls,[])
+        self.assertEqual(self.flights['formations'].calls,['arm','one'])
+        self.assertEqual(self.hub.state,'taking_off')
         self.assertFalse(self.hub.armed)
+
+    def test_mode_start_requires_verified_ground_and_retries_cannot_take_off_twice(self):
+        self.ground.arrived=False
+        self.hub.process_packet(self.packet('select_follow',2))
+        self.assertIsNone(self.hub.mode)
+        self.assertEqual(self.flights['follow'].calls,[])
+        self.ground.arrived=True
+        packet=self.packet('select_follow',3)
+        self.hub.process_packet(packet);self.hub.process_packet(packet)
+        self.assertEqual(self.hub.active.calls,['arm','one'])
 
     def test_airborne_selection_rejected_until_menu_and_measured_ground(self):
         self.hub.select('formations'); flight=self.hub.active; flight.state='showing'
@@ -49,25 +70,38 @@ class HubTests(unittest.TestCase):
         self.hub.select('snake'); self.assertEqual(self.hub.mode,'snake')
 
     def test_replayed_command_is_not_executed_twice(self):
-        self.hub.select('formations'); packet=self.packet('arm',3)
+        self.hub.select('formations'); packet=self.packet('land',3)
         self.hub.process_packet(packet); self.hub.process_packet(packet)
-        self.assertEqual(self.hub.active.calls,['arm'])
+        self.assertEqual(self.hub.active.calls,['arm','one','land'])
         self.assertEqual(json.loads(self.hub.process_packet(packet))['ack'],3)
 
     def test_stale_epoch_or_server_session_never_takes_off(self):
         old=self.packet('one'); self.hub.select('formations')
-        self.hub.process_packet(old); self.assertEqual(self.hub.active.calls,[])
+        self.hub.process_packet(old); self.assertEqual(self.hub.active.calls,['arm','one'])
         stale=json.loads(self.packet('one',2)); stale['session']='old-server'
-        self.hub.process_packet(json.dumps(stale).encode()); self.assertEqual(self.hub.active.calls,[])
+        self.hub.process_packet(json.dumps(stale).encode()); self.assertEqual(self.hub.active.calls,['arm','one'])
 
     def test_only_active_controller_receives_commands(self):
         self.hub.select('snake'); self.hub.handle('peace')
-        self.assertEqual(self.flights['snake'].calls,['peace'])
+        self.assertEqual(self.flights['snake'].calls,['arm','one','peace'])
         self.assertEqual(self.flights['formations'].calls,[])
 
-    def test_arm_requires_verified_ground(self):
-        self.hub.select('follow'); self.ground.arrived=False; self.hub.arm()
-        self.assertFalse(self.hub.armed)
+    def test_disabled_hub_gestures_cannot_interrupt_any_mode(self):
+        for mode in ('formations','snake','follow'):
+            self.setUp();self.hub.select(mode)
+            baseline=list(self.hub.active.calls)
+            for label in ('palm','fist','arm','one'):self.hub.handle(label)
+            self.assertEqual(self.hub.active.calls,baseline)
+            self.assertFalse(self.hub.returning)
+            self.hub.handle('menu');self.assertTrue(self.hub.returning)
+
+    def test_snake_starts_once_when_takeoff_finishes_and_end_cancels_pending_start(self):
+        self.hub.select('snake');self.hub.active.state='ready'
+        self.hub.update();self.hub.update()
+        self.assertEqual(self.hub.active.calls.count('peace'),1)
+        self.setUp();self.hub.select('snake');self.hub.handle('menu')
+        self.hub.active.state='ready';self.hub.update()
+        self.assertNotIn('peace',self.hub.active.calls)
 
     def test_invalid_packets_are_ignored(self):
         for payload in (b'one', b'[]', b'{}', b'\xff', b'x'*1025):
@@ -102,6 +136,35 @@ class InputTests(unittest.TestCase):
         self.assertEqual(self.input.update('one',1.8,self.status),'select_formations')
         self.status.update(mode='formations',phase='active',epoch=1)
         for now in (2,3,4,5): self.assertIsNone(self.input.update('one',now,self.status))
+        self.assertTrue(self.input.blocked)
+
+    def test_change_pose_releases_mode_barrier_without_removing_hands(self):
+        self.input.update('peace',0,self.status)
+        self.assertEqual(self.input.update('peace',.8,self.status),'select_snake')
+        self.status.update(mode='snake',phase='active',epoch=1)
+        self.assertIsNone(self.input.update('peace',1,self.status))
+        self.assertIsNone(self.input.update('one',1.1,self.status))
+        self.assertIsNone(self.input.update('one',1.9,self.status))
+        self.assertFalse(self.input.blocked)
+
+    def test_two_index_pose_is_no_longer_an_arming_command(self):
+        self.input.update('arm',0,self.status)
+        self.assertIsNone(self.input.update('arm',2,self.status))
+
+    def test_palm_and_single_fist_emit_no_command_in_any_context(self):
+        for mode in ('menu','formations','snake','follow'):
+            for label in ('palm','fist'):
+                gate=HubInput(cooldown=0)
+                status={**self.status,'mode':mode}
+                for now in (0,1,2):self.assertIsNone(gate.update(label,now,status))
+
+    def test_one_frame_tracking_flicker_does_not_release_held_selection(self):
+        self.input.update('one',0,self.status)
+        self.assertEqual(self.input.update('one',.8,self.status),'select_formations')
+        self.input.update('uncertain',.9,self.status)
+        self.status.update(mode='formations',phase='active',epoch=1)
+        self.input.update('uncertain',1,self.status)
+        for now in (1.05,1.8,2.8):self.assertIsNone(self.input.update('one',now,self.status))
         self.assertTrue(self.input.blocked)
 
     def test_two_fists_override_pair_classifier_and_require_longer_hold(self):

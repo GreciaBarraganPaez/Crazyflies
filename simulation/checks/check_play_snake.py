@@ -62,11 +62,13 @@ def main():
             while time.monotonic()<deadline:
                 # Set the intended future direction before awaiting that plan.
                 # The same controller handle() entry point receives webcam UDP.
-                queued=server.snake.queued_scene
+                growth=server.snake.program and server.snake.program[0].kind=='launch'
+                queued=server.snake.queued_scene if growth else server.snake.program_scene or server.snake.queued_scene
                 if stage==1 and queued is not None and queued is not last_source:
                     direction=scripted_direction(queued);ctrl.handle(direction)
                     commands.add(direction);last_source=queued
-                if server.snake.pending and not server.snake.pending[0].done():time.sleep(.01)
+                if server.snake.retarget_pending:time.sleep(.02)
+                elif server.snake.pending and not server.snake.pending[0].done():time.sleep(.01)
                 server._timer_callback();now=server.backend.time();ctrl.update(now)
                 gap=minimum_distance(poses());worst=min(worst,gap);assert gap>=.52
                 assert not [e for e in events if e['event']=='rejected']

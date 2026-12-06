@@ -55,6 +55,7 @@ class HubApp:
             self.controller = HubController(swarm,all_feedback,dict(formations=formation,snake=player,follow=follower))
             player.send_command = lambda data:server.receive_scene(SimpleNamespace(data=json.dumps(data)))
             follower.send_command = lambda data:server.receive_follow(SimpleNamespace(data=json.dumps(data)))
+            follower.tracking_status = server.follow.status
             scene_event = server.scene_event
             def scene(data):
                 player.receive_status(SimpleNamespace(data=json.dumps(data))); scene_event(data)
