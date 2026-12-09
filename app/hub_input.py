@@ -64,7 +64,7 @@ class HubInput:
         if event is None: return None
         self.last_event_label = label
         if event == 'menu': return event
-        if choosing:return {'one':'select_follow','peace':'select_follow_body'}.get(event)
+        if choosing:return {'one':'select_follow','peace':'select_follow_body','three':'select_follow_demo'}.get(event)
         if status.get('phase') == 'returning': return None
         if status.get('mode') == 'menu': return MENU_CHOICES.get(event)
         if event=='one':return None

@@ -65,6 +65,9 @@ its confirmation because it stops every WSL application, including Docker.
 | `app/gesture_sender.py` | Webcam, MediaPipe, classifier and UDP sender | Every launch |
 | `app/gesture_practice.py` | Grounded, local gesture exercises without drone commands | Help / Practice |
 | `app/follow_selection.py` | Grounded Hand / Body submenu | Follow |
+| `simulation/core/follow_demo.py` | Bounded metric person proxy and 3D offset target | 3D Follow demo |
+| `simulation/visualization/follow_target.py` | RViz X/Y/Z destination handles and person proxy | 3D Follow demo |
+| `app/camera_capture.py` | Bounded startup warmup and Windows camera backend fallback | Webcam |
 | `app/body_tracking.py` | Confidence-checked torso target from local pose landmarks | Body follow |
 | `app/drone_view.py` | Read-only view of actual simulator positions | Unified hub |
 | `app/hub_dashboard.py` | One-window Main / Help / Details interface with camera preview | Unified hub |

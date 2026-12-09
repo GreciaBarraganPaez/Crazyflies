@@ -1,0 +1,15 @@
+{
+  "date": "2026-12-09",
+  "result": "passed",
+  "offline_tests": 239,
+  "native_report": "reports/simulation/follow-3d.json",
+  "rviz_config_has_target_and_person_displays": true,
+  "metric_demo_separate_from_camera_plane_tracking": true,
+  "camera_depth_estimation_added": false,
+  "hardware_deployment": false,
+  "live_startup": "Grounded menu verified; gesture sending starts disabled.",
+  "camera_acceptance": "User interaction with RViz X/Y/Z handles pending",
+  "camera_startup": "One responding control panel verified after removing an older duplicate; simulator at grounded menu.",
+  "camera_backend_check": "DirectShow delivered frames; bounded startup fallback added and tested",
+  "user_rviz_drag_acceptance": "pending"
+}

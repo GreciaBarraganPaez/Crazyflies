@@ -13,6 +13,7 @@ its candidate has been recorded, evaluated, previewed and enabled.
 | Ground menu | Three fingers | Open grounded Follow choice |
 | Follow choice | One finger | Start Hand following and take off |
 | Follow choice | Peace / two fingers | Start Body following and take off |
+| Follow choice | Three fingers (after changing/releasing the selecting pose) | Start 3D RViz following demo |
 | Any mode | Two fists held 1.2 seconds | Return to grid, land, open menu |
 | Any mode | Open palm or single fist | No command |
 | Formations | Peace | Pulsing Heart |

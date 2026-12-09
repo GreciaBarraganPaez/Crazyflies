@@ -27,6 +27,7 @@ from app.gesture_gate import StableGestureGate
 from app.hand_steering import HandSteering
 from app.pointing_direction import pointing_direction, snake_pose, snake_pointer_kind, menu_pose, PointingSteering
 from app.hand_tracking import hand_position
+from app.camera_capture import CameraCapture
 from app.gesture_practice import GesturePractice
 from app.follow_selection import FollowSelection
 from app.body_tracking import BodyTracker, MODEL_PATH as BODY_MODEL_PATH
@@ -86,7 +87,7 @@ def main():
     if args.snake_player:actions['one']='takeoff / point to steer'
     if args.hub or args.hub_preview:
         actions.update(menu='land and return to menu', arm='arm one takeoff',
-                       select_formations='start formations and take off', select_snake='start Snake and take off', select_follow='start hand following and take off', select_follow_body='start body following and take off')
+                       select_formations='start formations and take off', select_snake='start Snake and take off', select_follow='start hand following and take off', select_follow_body='start body following and take off',select_follow_demo='start 3D RViz following demo')
     if args.send and not args.host:
         p.error('--send requires --host with the IP from `hostname -I` inside Ubuntu')
     if not 0 < args.threshold <= 1 or args.hold < 0.2 or args.cooldown < 0:
@@ -132,7 +133,7 @@ def main():
         if host is None: p.error('Hub did not answer. Wait for Listening on UDP in terminal 1 and retry the webcam.')
         args.host = host
         print(f'Hub handshake verified at {args.host}:{args.port}')
-    cam = cv2.VideoCapture(args.camera)
+    cam = CameraCapture(args.camera)
     if not cam.isOpened():
         p.error(f'Cannot open camera {args.camera}')
 
@@ -315,7 +316,7 @@ def main():
                     if snake_control and args.snake_steering=='position':
                         cv2.rectangle(frame,(int(.32*w),int(.32*h)),(int(.68*w),int(.68*h)),(255,180,0),2)
                 practice.update(label,now,source,pointing if snake_control else None)
-                if follow_control and enabled and not practice.active and tracking_point is not None:
+                if follow_control and hub_status.get('follow_kind')!='demo' and enabled and not practice.active and tracking_point is not None:
                     try: follow_point = tracking_point if body_control else follow_range.map(tracking_point)
                     except (ValueError,TypeError): pass
                     else: hub.track(follow_point, now)
@@ -326,7 +327,7 @@ def main():
                 elif follow_selection.active and event is not None:
                     if event=='menu':
                         follow_selection.stop();event=None
-                    elif event in ('select_follow','select_follow_body'):
+                    elif event in ('select_follow','select_follow_body','select_follow_demo'):
                         if event=='select_follow_body' and not BODY_MODEL_PATH.is_file():
                             calibration_notice='Missing body model; select Hand instead.';event=None
                         elif enabled:
@@ -352,8 +353,8 @@ def main():
                         pending=hub.pending is not None, error=hub.error,
                         direction=pointing if snake_control else None, practice=practice)
                     render_camera(frame, view, hand_count=len(predictions),
-                        camera_range=follow_range if (follow_control and not body_control) or calibration is not None else None,
-                        tracking_point=tracking_point if follow_control or calibration is not None else None)
+                        camera_range=follow_range if (follow_control and not body_control and hub_status.get('follow_kind')!='demo') or calibration is not None else None,
+                        tracking_point=tracking_point if (follow_control and hub_status.get('follow_kind')!='demo') or calibration is not None else None)
                     dashboard.show(view, frame, now)
                 else:
                     status = 'SENDING ON' if args.send and enabled else 'PREVIEW ONLY'
@@ -407,7 +408,7 @@ def main():
                         lines = ([calibration.hint,calibration.error or ('Hold one hand steady...' if calibration.capturing else 'Position hand, then SPACE to capture; C cancels')]
                                  if calibration is not None else
                                  [follow_message(hub_status.get('follow')),
-                                  follow_instruction(hub_status,enabled,len(predictions),tracking_point is not None),
+                                  follow_instruction(hub_status,enabled,len(predictions),tracking_point is not None,hub_status.get('follow_kind','hand')),
                                   'C: calibrate on ground | R: reset bounds'])
                         if calibration_notice and calibration is None: lines.append(calibration_notice)
                         for index,line in enumerate(lines):

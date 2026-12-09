@@ -37,6 +37,18 @@ def render_drones(scene, mode, *, size=(580,360), angled=False, animator=None, n
         cv2.line(image,project((x,-3,0)),project((x,3,0)),(44,37,30),1,cv2.LINE_AA)
     for y in range(-3,4):
         cv2.line(image,project((-9,y,0)),project((9,y,0)),(44,37,30),1,cv2.LINE_AA)
+    target=scene.get('target')
+    if isinstance(target,dict):
+        for key in ('person','goal'):
+            point=target.get(key)
+            if (not isinstance(point,(list,tuple)) or len(point)!=3 or
+                not all(isinstance(v,(int,float)) and math.isfinite(v) and abs(v)<100 for v in point)):continue
+            x,y=project(point)
+            if key=='person':
+                cv2.rectangle(image,(x-8,y-11),(x+8,y+11),(190,215,40),-1,cv2.LINE_AA)
+                cv2.circle(image,(x,y-17),5,(190,215,40),-1,cv2.LINE_AA)
+                cv2.putText(image,'PERSON',(x+13,y),cv2.FONT_HERSHEY_SIMPLEX,.35,(190,215,40),1,cv2.LINE_AA)
+            else:cv2.rectangle(image,(x-5,y-5),(x+5,y+5),(230,160,50),1,cv2.LINE_AA)
     colors=animator.update(points,now) if animator is not None else [(0.1,.8,1.)]*19
     for i in sorted(range(19),key=lambda i:-points[i][1]):
         color=colors[i]

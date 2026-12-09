@@ -13,8 +13,14 @@ class HandFollowController(SimulationController):
         self.following = False
 
     def track(self, point, seq):
+        self._track('target',point,seq)
+
+    def track_3d(self,point,seq):
+        self._track('target_3d',point,seq)
+
+    def _track(self,action,point,seq):
         if self.state not in ('ready', 'following'): return
-        self.send_command(dict(action='target', point=point, seq=seq))
+        self.send_command(dict(action=action, point=point, seq=seq))
         self.following = True
         self.state = 'following'
         # Force a measured grid return before landing, even if the hand was centered.

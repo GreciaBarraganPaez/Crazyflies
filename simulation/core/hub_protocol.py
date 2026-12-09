@@ -6,7 +6,7 @@ VERSION = 1
 MODES = ('formations', 'snake', 'follow')
 EVENTS = frozenset({'menu', 'land', 'arm', 'one', 'peace', 'three', 'ok', 'moon',
                     'helix', 'clock', 'fist', 'palm', 'left', 'right', 'up', 'down',
-                    'select_formations', 'select_snake', 'select_follow', 'select_follow_body'})
+                    'select_formations', 'select_snake', 'select_follow', 'select_follow_body','select_follow_demo'})
 
 
 def decode(data):

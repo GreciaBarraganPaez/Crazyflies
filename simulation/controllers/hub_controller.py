@@ -92,7 +92,7 @@ class HubController:
             previous = self.track_sequence.get(client, -1)
             if packet['seq'] > previous:
                 self.track_sequence[client] = packet['seq']
-                if self.mode == 'follow' and not self.returning:
+                if self.mode == 'follow' and self.follow_kind in ('hand','body') and not self.returning:
                     self.active.track(packet['point'], packet['seq'])
         else:
             self.acks[client] = packet['seq']
@@ -100,7 +100,7 @@ class HubController:
         return encode(**self.status(client))
 
     def select(self, mode, follow_kind='hand'):
-        if follow_kind not in ('hand','body'):return
+        if follow_kind not in ('hand','body','demo'):return
         if mode not in MODES or self.mode is not None or self.returning or not self.grounded():
             self.message = 'Mode selection waits for the ground menu'
             return
@@ -134,6 +134,8 @@ class HubController:
             return
         if label=='select_follow_body':
             self.select('follow','body')
+        elif label=='select_follow_demo':
+            self.select('follow','demo')
         elif label.startswith('select_'):
             self.select(label.removeprefix('select_'))
         elif self.active:

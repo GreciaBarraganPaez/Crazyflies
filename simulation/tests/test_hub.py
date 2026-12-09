@@ -26,6 +26,14 @@ class Ground:
 
 
 class HubTests(unittest.TestCase):
+    def test_demo_follow_selection_ignores_camera_targets(self):
+        self.hub.process_packet(self.packet('select_follow_demo'))
+        self.assertEqual(self.hub.status()['follow_kind'],'demo')
+        calls=list(self.hub.active.calls)
+        packet=encode(client='camera',action='track',seq=2,point=[.1,.9],session=self.hub.session,epoch=self.hub.epoch)
+        self.hub.process_packet(packet)
+        self.assertEqual(self.hub.active.calls,calls)
+        self.hub.handle('menu');self.assertTrue(self.hub.returning)
     def test_body_follow_uses_the_same_ground_lock_and_takeoff_controller(self):
         self.hub.process_packet(self.packet('select_follow_body'))
         self.assertEqual(self.hub.status()['follow_kind'],'body')

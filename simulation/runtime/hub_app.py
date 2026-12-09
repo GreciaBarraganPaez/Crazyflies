@@ -13,6 +13,7 @@ from simulation.controllers import gesture_bridge as bridge
 from simulation.controllers.hub_controller import HubController, HubPlayerController
 from simulation.controllers.smooth_animation_bridge import SmoothAnimationController
 from simulation.controllers.hand_follow_controller import HandFollowController
+from simulation.core.follow_demo import FollowDemo
 
 
 class SimulatorFeedback:
@@ -53,13 +54,17 @@ class HubApp:
             player = HubPlayerController(subset(swarm,DRONES[:8]),feedback(DRONES[:8],HOME[:8]))
             follower = HandFollowController(subset(swarm,DRONES[:1]),feedback(DRONES[:1],HOME[:1]))
             self.controller = HubController(swarm,all_feedback,dict(formations=formation,snake=player,follow=follower))
+            self.demo=FollowDemo();self.demo_epoch=None;self.demo_sequence=0
+            from simulation.visualization.follow_target import FollowTargetMarkers
+            self.target_markers=FollowTargetMarkers(server,self.move_demo_target)
             self.scene_view = {}
             def scene_status():
                 points=all_feedback.snapshot()
                 if points is None or any(not math.isfinite(v) for p in points for v in p):return None
                 return dict(points=[[round(v,4) for v in p] for p in points],
                             roles=self.scene_view.get('roles',[]),
-                            head=self.scene_view.get('head_id'))
+                            head=self.scene_view.get('head_id'),
+                            target=self.demo.snapshot() if self.demo_active() else None)
             self.controller.scene_status=scene_status
             player.send_command = lambda data:server.receive_scene(SimpleNamespace(data=json.dumps(data)))
             follower.send_command = lambda data:server.receive_follow(SimpleNamespace(data=json.dumps(data)))
@@ -85,6 +90,17 @@ class HubApp:
     def update(self):
         self.last_tick = time.monotonic()
         self.controller.update(self.server.backend.time())
+        if self.demo_active():
+            cf=self.server.cfs['cf231']
+            position=tuple(getattr(cf.state.position,k) for k in ('x','y','z'))
+            now=self.server.backend.time()
+            if self.demo_epoch!=self.controller.epoch:
+                self.demo.reset(position,now);self.demo_epoch=self.controller.epoch
+            target=self.demo.update(position,now)
+            self.demo_sequence+=1
+            self.controller.active.track_3d(target,self.demo_sequence)
+            self.target_markers.show(self.demo.snapshot(),now)
+        else:self.target_markers.show(None,self.server.backend.time())
         for _ in range(32):
             try: data,peer = self.socket.recvfrom(2048)
             except BlockingIOError: break
@@ -93,4 +109,14 @@ class HubApp:
                 try: self.socket.sendto(response,peer)
                 except OSError: pass
 
-    def close(self): self.socket.close()
+    def demo_active(self):
+        c=self.controller
+        return c.mode=='follow' and c.follow_kind=='demo' and not c.returning and c.state in ('ready','following')
+
+    def move_demo_target(self,point):
+        if not self.demo_active():return None
+        self.demo.move(point);return self.demo.goal
+
+    def close(self):
+        self.target_markers.close()
+        self.socket.close()

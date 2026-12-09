@@ -16,11 +16,11 @@ ground menu is visible, hold one of these single-hand poses for 0.7 seconds:
 | --- | --- | --- |
 | One index finger | Formations | 19 |
 | Two fingers / peace | Playable Snake | 8 |
-| Three fingers | Follow choice: 1 Hand / 2 Body | 1 (`cf231`) |
+| Three fingers | Follow choice: 1 Hand / 2 Body / 3 3D demo | 1 (`cf231`) |
 
 Hold the chosen menu pose for 0.7 seconds: selecting the mode starts takeoff
 automatically for Formations/Snake. Follow first opens a grounded choice: hold
-one finger for Hand or two for Body; that choice starts takeoff. There is no
+one finger for Hand, two for Body or three for the 3D RViz demo; that choice starts takeoff. There is no
 separate arming pose, and hands can stay
 visible. Snake starts its game after takeoff; Formations waits for a formation
 pose, and Follow tracks one hand in any pose. Fresh measured ground confirmation

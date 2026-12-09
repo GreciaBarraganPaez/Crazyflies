@@ -3,7 +3,7 @@
 Use the normal launcher and click **Start gestures**. From the grounded menu:
 
 1. Hold **three fingers** to open Follow. The drone stays grounded.
-2. Change to **one finger for Hand**, or **two fingers / peace for Body**.
+2. Change to **one finger for Hand**, **two fingers / peace for Body**, or **three fingers for the RViz 3D demo**.
 3. Hold the choice for 0.7 seconds. One drone takes off automatically.
 4. Wait for takeoff, then move your hand or torso left/right/up/down.
 5. Hold **two fists for 1.2 seconds** to land and return to the menu.
@@ -11,6 +11,8 @@ Use the normal launcher and click **Start gestures**. From the grounded menu:
 Two fists also cancels the grounded Follow choice. A hand pose held across the
 submenu change cannot select the next option immediately. Formations and Snake
 keep their existing direct takeoff behavior.
+
+See [the 3D demo](follow-3d.md) for a movable world-frame target with X/Y/Z handles.
 
 ## Body mode
 

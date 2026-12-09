@@ -1,0 +1,15 @@
+{
+  "result": "passed",
+  "ros_domain": 92,
+  "real_interactive_marker_feedback": true,
+  "xyz_range_m": [
+    4.783342599868774,
+    3.8444381952285767,
+    2.327009916305542
+  ],
+  "minimum_person_center_distance_m": 1.8853874959204369,
+  "unused_drones_stayed_grounded": true,
+  "camera_packets_ignored": true,
+  "two_fist_menu_return": true,
+  "markers_removed_on_exit": true
+}

@@ -19,10 +19,10 @@ terminals for one shared **gesture hub**. Wait for **Listening on UDP**, click
 | --- | --- |
 | One finger | Formations (19 drones) |
 | Two fingers / peace | Playable Snake (8 active drones) |
-| Three fingers | Follow: then 1 = Hand / 2 = Body (1 active drone) |
+| Three fingers | Follow: then 1 = Hand / 2 = Body / 3 = 3D demo |
 
 Selecting Formations or Snake starts takeoff automatically. Follow opens a
-grounded choice: one finger for Hand, two for Body; the choice starts takeoff.
+grounded choice: 1 Hand, 2 Body, or 3 for the RViz 3D demo; the choice starts takeoff.
 Snake also starts its game after
 takeoff. No separate arming or takeoff pose is needed. Hold **two fists for
 1.2 seconds** to end the run, land and return to the menu. Selection unlocks only
@@ -38,7 +38,8 @@ and calibration. See
 Hand following maps one hand's left/right/up/down movement, in any pose, to one drone
 in a bounded vertical plane. Body mode follows the midpoint of your visible
 shoulders and hips. Losing tracking decelerates into a hover. See
-[Hand and Body following](docs/body-follow.md).
+[Hand and Body following](docs/body-follow.md). The [3D RViz demo](docs/follow-3d.md)
+lets you drag a person/block destination and watch the drone follow in X/Y/Z.
 
 From the ground menu, **Help -> Practice gestures** lets you try menu, formation
 and Snake poses without sending drone commands. P exits Practice; live gesture

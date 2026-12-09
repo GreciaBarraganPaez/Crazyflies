@@ -49,9 +49,9 @@ class SenderWorkflowTests(unittest.TestCase):
             def disable(self):self.pending=None
             def command(self,action,*args):
                 commands.append(action)
-                if action in ('select_follow','select_follow_body'):
+                if action in ('select_follow','select_follow_body','select_follow_demo'):
                     self.status.update(epoch=1,mode='follow',phase='active',state='ready',
-                                       follow_kind='body' if action.endswith('body') else 'hand')
+                                       follow_kind='demo' if action.endswith('demo') else 'body' if action.endswith('body') else 'hand')
                 return True
             def track(self,point,*args):tracks.append(tuple(point))
         class Dashboard:
@@ -124,3 +124,11 @@ class SenderWorkflowTests(unittest.TestCase):
         frames += [dict(label='fist',hands=2)]*6+[dict(key=ord('q'))]
         commands,tracks,views=self.run_sender(frames)
         self.assertEqual(commands,['select_follow_body','menu','land'])
+
+    def test_3d_demo_selection_never_streams_camera_steering(self):
+        frames=[dict(key=ord('e'))]+[dict(label='three')]*4+[dict(label='fist')]*2+[dict(label='three')]*4
+        frames += [dict(label='one')]*4+[dict(key=ord('q'))]
+        commands,tracks,views=self.run_sender(frames)
+        self.assertEqual(commands,['select_follow_demo','land'])
+        self.assertEqual(tracks,[])
+        self.assertTrue(any(view.follow_target=='demo' for view in views))

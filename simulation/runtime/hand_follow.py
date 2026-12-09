@@ -3,7 +3,7 @@ import time
 import math
 import cffirmware as firm
 from crazyflie_sim.crazyflie_sil import TrajectoryPolynomialPiece
-from simulation.core.follow_motion import STEP, camera_target, step
+from simulation.core.follow_motion import STEP, camera_target, spatial_target, step, BOUNDS, SPATIAL_BOUNDS
 from simulation.core.follow_status import TRACKING_TIMEOUT, tracking_state
 
 
@@ -16,6 +16,7 @@ class HandFollowRuntime:
         self.due = 0.
         self.sequence = -1
         self.speed = 0.
+        self.spatial = False
 
     def clear(self):
         self.active = False
@@ -32,17 +33,19 @@ class HandFollowRuntime:
         if data.get('action') == 'stop':
             self.clear()
             return
-        if data.get('action') != 'target':
+        if data.get('action') not in ('target','target_3d'):
             raise ValueError('Unknown follow action')
         seq = data['seq']
         if not isinstance(seq, int) or isinstance(seq, bool) or seq <= self.sequence:
             return
-        target = camera_target(data['point'])
+        spatial=data['action']=='target_3d'
+        target = spatial_target(data['point']) if spatial else camera_target(data['point'])
         # Only the active controller can send targets after takeoff.
         self.sequence = seq
         self.target = target
         self.last_input = time.monotonic()
         self.active = True
+        self.spatial = spatial
 
     def update(self, now):
         if not self.active or now+1e-8 < self.due:
@@ -56,7 +59,7 @@ class HandFollowRuntime:
         try:
             # Replan before the finite native trajectory ends. At its exact end
             # firmware enters a stopped state, which would reset v/a every tick.
-            piece = step(state, target, duration=3*STEP)
+            piece = step(state, target, duration=3*STEP,bounds=SPATIAL_BOUNDS if self.spatial else BOUNDS)
         except ValueError as error:
             self.server.get_logger().error(str(error))
             self.clear()

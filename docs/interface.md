@@ -10,7 +10,7 @@ Use the Front/3D button (V) to change the viewpoint. RViz remains available as
 an independent simulation inspection tool; it is not embedded or screen-captured.
 
 Click **Start gestures** (E), then hold 1/2/3 fingers to choose Formations, Snake
-or Follow. Follow first asks for **1 Hand / 2 Body** before takeoff.
+or Follow. Follow first asks for **1 Hand / 2 Body / 3 3D demo** before takeoff.
 The cards describe gestures; clicking a mode card does not fly.
 The screen shows the next step, detected gesture and real hold progress.
 Two fists, held 1.2 seconds, ends the run, lands and returns to the menu.
@@ -55,3 +55,7 @@ The flight planner is unchanged. Follow now adds the grounded Hand/Body choice.
 
 Standalone tools and Gesture Lab keep their layouts. `--camera-overlay` remains
 available when launching `app.gesture_sender` directly to use the previous overlay.
+
+If the Windows camera opens without frames at startup, the webcam tries a brief
+warmup and then DirectShow. It does not replace a running camera after tracking
+loss; existing loss/quit behavior is retained.

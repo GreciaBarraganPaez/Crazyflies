@@ -58,7 +58,7 @@ def hold_feedback(gate, hub_input, status, now, enabled):
     candidate = gate.candidate[0] if gate.candidate else None
     if candidate != 'menu' and status.get('state') == 'taking_off':
         return 'Wait for takeoff to finish', 0.
-    allowed = ({'one','peace'} if status.get('phase')=='choose_follow' else
+    allowed = ({'one','peace','three'} if status.get('phase')=='choose_follow' else
                set(MENU_CHOICES) if status.get('mode') == 'menu' else
                set() if status.get('mode') == 'follow' else
                {'peace', 'three', 'ok', 'moon', 'helix', 'clock'} if status.get('mode') == 'formations' else {'peace'})
@@ -83,7 +83,7 @@ def panel_state(status, enabled, hub_input, now, *, label='no hand', hand_count=
     returning = connected and status.get('phase') == 'returning'
     choosing = connected and status.get('phase')=='choose_follow'
     target = status.get('follow_kind','hand') if connected else 'hand'
-    if target not in ('hand','body'):target='hand'
+    if target not in ('hand','body','demo'):target='hand'
     if not connected:
         title, detail = 'Waiting for simulator', 'Mode and flight state are unavailable. Check the simulator terminal.'
     elif returning:
@@ -91,7 +91,7 @@ def panel_state(status, enabled, hub_input, now, *, label='no hand', hand_count=
     elif calibration is not None:
         title, detail = 'Calibrate hand range', calibration.hint
     elif choosing:
-        title, detail = 'What should the drone follow?', 'Hold 1 finger for Hand, or 2 fingers for Body. Your choice starts takeoff.'
+        title, detail = 'What should the drone follow?', 'Hold 1 Hand, 2 Body, or 3 for the RViz 3D demo. Your choice starts takeoff.'
     elif not enabled:
         title, detail = 'Ready when you are', 'Press E or Enable sending. Then use gestures to choose a mode.' if mode == 'menu' else 'Sending is paused. Existing motion can continue; X ends the run.'
     elif state == 'taking_off':
@@ -103,6 +103,7 @@ def panel_state(status, enabled, hub_input, now, *, label='no hand', hand_count=
     elif mode == 'follow':
         title = follow_message(status.get('follow'),target)
         detail = follow_instruction(status, enabled, hand_count, tracked,target)
+        if target=='demo':title,detail='3D follow demo','In RViz, use Interact (I) and drag the blue destination along X, Y or Z.'
     elif mode == 'snake':
         title = 'Ready for another game' if state == 'ready' else 'Snake is running'
         detail = 'Show peace to play again, or two fists to land.' if state == 'ready' else 'Point your index finger or thumb up, down, left or right.'
@@ -122,13 +123,18 @@ def panel_state(status, enabled, hub_input, now, *, label='no hand', hand_count=
         hints=('Keep ONE person in view, with shoulders and hips visible.',
                'Move your torso left / right / up / down; hand signs are ignored.',
                'Missing, uncertain or multiple bodies: tracking brakes to hover.')
-    if choosing:hints=('One finger: follow your hand.','Two fingers / peace: follow your body.',
+    if target=='demo':hints=('In RViz select Interact (I), then drag an X/Y/Z arrow on the blue destination box.',
+                             'The person moves smoothly there; the drone follows with a 2m world-Y offset.',
+                             'Two fists ends the demo and lands. Camera position is ignored.')
+    if choosing:hints=('One finger: follow your hand.','Two fingers / peace: follow your body.','Three fingers: 3D RViz target demo.',
                        'Hold the choice steady. Two fists goes back to the menu.')
     hold_text, progress = hold_feedback(hub_input.gate, hub_input, status, now, enabled)
-    if mode == 'follow' and label != 'menu' and enabled and not returning and state in ('ready','following'):
+    if mode == 'follow' and target!='demo' and label != 'menu' and enabled and not returning and state in ('ready','following'):
         gesture = ('Body tracked' if target=='body' else 'One hand tracked') if tracked else 'Show ONE '+target
         hold_text, progress = ('Continuous tracking - no gesture hold needed' if tracked else 'Tracking paused'), 0.
     else: gesture = GESTURE_NAMES.get(label, SHAPE_GESTURES.get(label, label).replace('_', ' ').title())
+    if mode=='follow' and target=='demo' and label!='menu':
+        gesture='RViz controls the target';hold_text,progress='No camera steering in this demo',0.
     if mode == 'snake' and label != 'menu' and direction and enabled and not returning and state == 'snake':
         gesture = 'Pointing '+direction.upper()
         hold_text, progress = 'Hold briefly to steer; opposite turns are ignored', 0.
@@ -225,9 +231,9 @@ def render_panel(view, camera=None, *, page='main', angled=False, animator=None,
                 button(name,(24+i*418,548,420+i*418,614),ord(key),selected=view.practice_context==name.lower())
             if view.hints:text(view.hints[0],24,634,.43,MUTED)
         elif view.follow_choice:
-            for i,(number,name) in enumerate((('1','Hand'),('2','Body'))):
-                x=24+i*630
-                cv2.rectangle(canvas,(x,548),(x+602,614),CARD,-1)
+            for i,(number,name) in enumerate((('1','Hand'),('2','Body'),('3','3D demo'))):
+                x=24+i*418
+                cv2.rectangle(canvas,(x,548),(x+396,614),CARD,-1)
                 text(number+'   '+name,x+18,576,.66,ACCENT)
                 text('Hold '+number+' finger'+('s' if number!='1' else ''),x+18,602,.43,MUTED)
         elif view.mode in ('menu','unknown'):
@@ -242,7 +248,8 @@ def render_panel(view, camera=None, *, page='main', angled=False, animator=None,
             # Keep just one short control reminder on Main; the complete map is in Help.
             hint={'formations':'Peace: Heart   |   Three: Sine   |   OK: Spiral   |   More in Help',
                   'snake':'Point your index finger or thumb in the direction you want.',
-                  'follow':'Move your body; keep shoulders and hips visible.' if view.follow_target=='body' else
+                  'follow':'Drag the X/Y/Z destination handles in RViz.' if view.follow_target=='demo' else
+                           'Move your body; keep shoulders and hips visible.' if view.follow_target=='body' else
                            'Move one hand in any pose. No hand: hover.'}.get(view.mode,'')
             text(hint,24,605,.53,MUTED)
         text(view.gesture,24,650,.56)
@@ -306,7 +313,7 @@ class HubDashboard:
     def __init__(self):
         import cv2
         from simulation.visualization.formation_colors import ColorAnimator
-        self.buttons=[];self.keys=[];self.page='main';self.angled=True
+        self.buttons=[];self.keys=[];self.page='main';self.angled=True;self.last_target=None
         self.animator=ColorAnimator()
         screen_w,screen_h=1366,768
         import sys
@@ -330,6 +337,8 @@ class HubDashboard:
     def show(self,view,camera=None,now=0.):
         import cv2
         if view.calibrating:self.page='details'
+        if view.follow_target=='demo' and self.last_target!='demo':self.angled=True
+        self.last_target=view.follow_target
         frame,self.buttons=render_panel(view,camera,page=self.page,angled=self.angled,animator=self.animator,now=now)
         cv2.imshow(DASHBOARD_TITLE,frame)
 

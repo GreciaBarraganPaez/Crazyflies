@@ -176,6 +176,7 @@ switch ($Role) {
             'app\gesture_sender.py',
             'app\hand_steering.py',
             'app\hand_tracking.py',
+            'app\camera_capture.py',
             'app\body_tracking.py',
             'app\gesture_practice.py',
             'app\follow_selection.py',
@@ -190,6 +191,8 @@ switch ($Role) {
             'app\drone_view.py',
             'app\follow_calibration.py',
             'simulation\core\follow_status.py',
+            'simulation\core\follow_demo.py',
+            'simulation\visualization\follow_target.py',
             'models\hand_landmarker.task',
             'models\gesture_svm_mirrored.joblib'
         )
@@ -250,7 +253,7 @@ switch ($Role) {
         Write-Host 'Opened four terminals.'
         if ($FormationMode -eq 'hub') {
             Write-Host 'Use Enable sending in the control panel (or E); 1=formations, 2=Snake, 3=follow.'
-            Write-Host 'Formations/Snake start takeoff; Follow asks 1=Hand / 2=Body first. Two fists held 1.2 seconds ends the run and opens the menu. Palm/single fist do nothing.'
+            Write-Host 'Formations/Snake start takeoff; Follow asks 1=Hand / 2=Body / 3=3D demo first. Two fists held 1.2 seconds ends the run and opens the menu. Palm/single fist do nothing.'
             return
         }
         Write-Host "1. In the BRIDGE terminal, wait for 'Listening on UDP' and enter: a"
@@ -282,7 +285,7 @@ switch ($Role) {
         }
         if ($FormationMode -eq 'hub') {
             Write-Host 'Unified hub: E in webcam, then 1/2/3 to choose a mode.' -ForegroundColor Cyan
-            Write-Host 'Formations/Snake take off directly; Follow asks Hand or Body. Two fists=end run and ground menu; palm/single fist=no command.' -ForegroundColor Cyan
+            Write-Host 'Formations/Snake take off directly; Follow asks Hand, Body or the RViz 3D demo. Two fists=end run and ground menu; palm/single fist=no command.' -ForegroundColor Cyan
         }
         Run-UbuntuScript 'start_bridge.sh'
     }

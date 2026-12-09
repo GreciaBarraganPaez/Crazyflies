@@ -22,7 +22,7 @@ def formation_hints(custom_labels=()):
 def print_control_guide(custom_labels=()):
     print('\nUnified hub gesture map')
     print('Ground menu: hold 1 = start formations; 2 = start Snake; 3 = choose Hand / Body following')
-    print('Follow: then hold 1=Hand / 2=Body to take off. Two fists (1.2s): end run / land / menu')
+    print('Follow: then hold 1=Hand / 2=Body / 3=RViz 3D demo to take off. Two fists (1.2s): end run / land / menu')
     print('Palm and single fist: no command. No separate arming or takeoff pose.')
     print('Formations:')
     for line in formation_hints(custom_labels):
