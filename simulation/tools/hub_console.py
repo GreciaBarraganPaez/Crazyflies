@@ -30,7 +30,7 @@ def main():
                     if not status:continue
                     seq+=1;packet.update(seq=seq,session=status['session'],epoch=status['epoch'])
                 udp.sendto(encode(**packet),('127.0.0.1',args.port))
-                try:data,_=udp.recvfrom(2048);status=json.loads(data)
+                try:data,_=udp.recvfrom(8192);status=json.loads(data)
                 except (socket.timeout,ConnectionResetError,ValueError):time.sleep(.2);continue
                 current=(status.get('mode'),status.get('phase'),status.get('state'),status.get('armed'))
                 if current!=previous:print('Hub: '+str(current)+' | '+status.get('message',''),flush=True);previous=current

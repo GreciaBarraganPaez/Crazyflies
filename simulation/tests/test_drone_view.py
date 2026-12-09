@@ -1,11 +1,31 @@
 import unittest
 import numpy as np
-from app.drone_view import scene_points,render_drones
+from app.drone_view import scene_points,render_drones,ScenePreview
 from simulation.core.static_shapes import HOME
 from simulation.visualization.formation_colors import ColorAnimator
 
 
 class DroneViewTests(unittest.TestCase):
+    def test_preview_prediction_is_short_bounded_and_never_mutates_measured_data(self):
+        preview=ScenePreview()
+        scene=dict(points=[list(p) for p in HOME],velocities=[[1.,0.,0.]]*19,sample=1,time=0.)
+        status=dict(session='a',epoch=1,mode='formations',scene=scene)
+        x=scene['points'][0][0]
+        preview.present(status,0.)
+        self.assertAlmostEqual(preview.present(status,.02)['scene']['points'][0][0],x+.02)
+        self.assertAlmostEqual(preview.present(status,.2)['scene']['points'][0][0],x+.05)
+        self.assertEqual(scene['points'][0][0],x)
+        self.assertIsNone(preview.present(status,.3)['scene'])
+        self.assertIsNone(preview.present(None,.4))
+        self.assertEqual(preview.present(dict(status,epoch=2),.5)['scene']['points'][0][0],x)
+
+    def test_preview_legacy_data_and_invalid_velocity_stay_measured(self):
+        preview=ScenePreview();scene=dict(points=[list(p) for p in HOME])
+        status=dict(session='a',epoch=0,mode='menu',scene=scene)
+        self.assertEqual(preview.present(status,0.)['scene']['points'],scene['points'])
+        scene.update(sample=1,time=0.,velocities=[[float('nan'),0.,0.]]*19)
+        preview.present(status,.1)
+        self.assertEqual(preview.present(status,.12)['scene']['points'],scene['points'])
     def test_invalid_or_missing_positions_are_not_drawn_as_live_drones(self):
         for scene in (None,{},dict(points=[]),dict(points=[[float('nan'),0,0]]*19),
                       dict(points=[[True,0,0]]*19),dict(points=[[0,0]]*19)):

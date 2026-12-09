@@ -82,14 +82,25 @@ def snake_pose(hands,label,ignore_single_fist=False):
 
 
 class PointingSteering:
-    def __init__(self,hold=.2,repeat=.4):
+    def __init__(self,hold=.1,repeat=.15,loss_grace=.08):
         self.hold,self.repeat=hold,repeat
+        self.loss_grace=loss_grace;self.missing_since=None;self.samples=0
         self.direction=None;self.since=0.;self.last_sent=-float('inf')
 
     def update(self,direction,now,enabled=True):
-        if not enabled or direction not in ('left','right','up','down'):direction=None
+        if not enabled:
+            self.direction=None;self.samples=0;self.missing_since=None
+            return None
+        if direction not in ('left','right','up','down'):
+            if self.missing_since is None:self.missing_since=now
+            if now-self.missing_since>self.loss_grace:self.direction=None;self.samples=0
+            return None
+        if self.missing_since is not None and now-self.missing_since>self.loss_grace:
+            self.direction=None;self.samples=0
+        self.missing_since=None
         if direction!=self.direction:
-            self.direction=direction;self.since=now;self.last_sent=-float('inf')
-        if direction and now-self.since>=self.hold and now-self.last_sent>=self.repeat:
+            self.direction=direction;self.since=now;self.last_sent=-float('inf');self.samples=0
+        self.samples+=1
+        if self.samples>=2 and now-self.since>=self.hold and now-self.last_sent>=self.repeat:
             self.last_sent=now;return direction
         return None

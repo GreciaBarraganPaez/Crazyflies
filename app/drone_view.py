@@ -18,6 +18,38 @@ def scene_points(scene):
     return np.asarray(points,dtype=float)
 
 
+class ScenePreview:
+    """Display-only prediction, capped at 50ms; never changes the measured status."""
+    def __init__(self):
+        self.context=None;self.sample=None;self.received=0.;self.source=None;self.rate=1.
+
+    def present(self,status,now):
+        if status is None:
+            self.context=None;self.source=None;return None
+        context=(status.get('session'),status.get('epoch'),status.get('mode'))
+        scene=status.get('scene');points=scene_points(scene)
+        if context!=self.context:
+            self.context=context;self.sample=None;self.source=None;self.rate=1.
+        if points is None:return dict(status,scene=None)
+        sample=scene.get('sample')
+        if sample is None or sample!=self.sample:
+            stamp=scene.get('time')
+            if self.source and isinstance(stamp,(int,float)) and isinstance(self.source.get('time'),(int,float)) and now>self.received:
+                self.rate=max(0.,min(1.5,(stamp-self.source['time'])/(now-self.received)))
+            self.sample=sample;self.received=now
+        self.source=scene
+        age=max(0.,now-self.received)
+        if age>.25:return dict(status,scene=None)
+        velocities=scene.get('velocities')
+        if sample is not None and velocities is not None:
+            try:
+                v=np.asarray(velocities,dtype=float)
+                if v.shape==points.shape and np.isfinite(v).all() and abs(v).max()<20:
+                    points=points+v*min(age,.05)*self.rate
+            except (TypeError,ValueError):pass
+        return dict(status,scene=dict(scene,points=points.tolist()))
+
+
 def render_drones(scene, mode, *, size=(580,360), angled=False, animator=None, now=0., follow=None):
     width,height=size
     image=np.full((height,width,3),(25,20,16),dtype=np.uint8)
@@ -27,16 +59,29 @@ def render_drones(scene, mode, *, size=(580,360), angled=False, animator=None, n
                     cv2.FONT_HERSHEY_SIMPLEX,.56,(178,166,152),1,cv2.LINE_AA)
         return image
     # Keep a fixed world frame within each mode: no zooming as the Heart pulses.
-    span_x,span_z,center_z=(18.,15.,6.) if mode=='snake' else (11.,7.,2.8)
+    span_x,span_z,center_z=(16.5,13.,7.15) if mode=='snake' else (11.,7.,2.8)
     scale=min((width-70)/span_x,(height-45)/span_z)
     def project(p):
         x,y,z=p
         if angled:x,z=.86*x+.5*y,z+.22*y-.10*x
         return int(width/2+x*scale),int(height/2-(z-center_z)*scale)
-    for x in range(-9,10):
-        cv2.line(image,project((x,-3,0)),project((x,3,0)),(44,37,30),1,cv2.LINE_AA)
-    for y in range(-3,4):
-        cv2.line(image,project((-9,y,0)),project((9,y,0)),(44,37,30),1,cv2.LINE_AA)
+    if mode=='snake':
+        from simulation.scenes.play_snake import WIDTH,HEIGHT,CELL,BASE_Z
+        left,right=-WIDTH*CELL/2,WIDTH*CELL/2
+        bottom,top=BASE_Z-CELL/2,BASE_Z+(HEIGHT-.5)*CELL
+        for i in range(WIDTH+1):
+            x=left+i*CELL
+            cv2.line(image,project((x,.06,bottom)),project((x,.06,top)),(74,65,43),1,cv2.LINE_AA)
+        for j in range(HEIGHT+1):
+            z=bottom+j*CELL
+            cv2.line(image,project((left,.06,z)),project((right,.06,z)),(74,65,43),1,cv2.LINE_AA)
+        corners=np.array([project((x,.06,z)) for x,z in ((left,bottom),(right,bottom),(right,top),(left,top))],dtype=np.int32)
+        cv2.polylines(image,[corners],True,(145,125,65),2,cv2.LINE_AA)
+    else:
+        for x in range(-9,10):
+            cv2.line(image,project((x,-3,0)),project((x,3,0)),(44,37,30),1,cv2.LINE_AA)
+        for y in range(-3,4):
+            cv2.line(image,project((-9,y,0)),project((9,y,0)),(44,37,30),1,cv2.LINE_AA)
     target=scene.get('target')
     if isinstance(target,dict):
         for key in ('person','goal'):

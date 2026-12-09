@@ -4,6 +4,8 @@ import socket
 import time
 import uuid
 from simulation.core.hub_protocol import encode, VERSION
+STATUS_INTERVAL=1/30
+DIRECTIONS=frozenset(('left','right','up','down'))
 
 
 def discover_host(candidates, port, timeout=6.):
@@ -64,13 +66,18 @@ class HubLink:
                 continue
             if (self.status and status['session'] == self.status['session'] and
                     status['epoch'] < self.status['epoch']): continue
+            if self.status and (status['session'],status['epoch'])==(self.status['session'],self.status['epoch']):
+                old_scene,new_scene=self.status.get('scene'),status.get('scene')
+                previous=old_scene.get('sample') if isinstance(old_scene,dict) else None
+                sample=new_scene.get('sample') if isinstance(new_scene,dict) else None
+                if isinstance(previous,int) and isinstance(sample,int) and sample<previous:continue
             self.status, self.received = status, now
             if self.pending:
                 packet, _ = self.pending
                 if (status['ack'] >= packet['seq'] or status['session'] != packet['session'] or
                         status['epoch'] != packet['epoch']):
                     self.pending = None
-        if now-self.last_ping >= .1:
+        if now-self.last_ping >= STATUS_INTERVAL:
             self.send(action='status'); self.last_ping = now
         if self.pending:
             packet, created = self.pending
@@ -83,7 +90,11 @@ class HubLink:
 
     def command(self, action, now):
         if not self.fresh(now): return False
-        if self.pending and action not in ('menu', 'land', 'palm'): return False
+        if self.pending and action not in ('menu', 'land', 'palm'):
+            previous=self.pending[0]['action']
+            if self.status.get('mode')!='snake' or action not in DIRECTIONS or previous not in DIRECTIONS:return False
+            if action==previous:return True
+            # Only steering is replaceable: never displace a mode or landing command.
         self.sequence += 1
         packet = dict(action=action, seq=self.sequence, session=self.status['session'], epoch=self.status['epoch'])
         self.pending = (packet, now)

@@ -313,7 +313,7 @@ class HubDashboard:
     def __init__(self):
         import cv2
         from simulation.visualization.formation_colors import ColorAnimator
-        self.buttons=[];self.keys=[];self.page='main';self.angled=True;self.last_target=None
+        self.buttons=[];self.keys=[];self.page='main';self.angled=True;self.last_target=None;self.last_mode=None
         self.animator=ColorAnimator()
         screen_w,screen_h=1366,768
         import sys
@@ -338,7 +338,9 @@ class HubDashboard:
         import cv2
         if view.calibrating:self.page='details'
         if view.follow_target=='demo' and self.last_target!='demo':self.angled=True
+        if view.mode=='snake' and self.last_mode!='snake':self.angled=False
         self.last_target=view.follow_target
+        self.last_mode=view.mode
         frame,self.buttons=render_panel(view,camera,page=self.page,angled=self.angled,animator=self.animator,now=now)
         cv2.imshow(DASHBOARD_TITLE,frame)
 

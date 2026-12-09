@@ -22,7 +22,7 @@ launcher and wait for Listening on UDP in the bridge terminal.
    the mirrored webcam view, with the other fingers folded. Moving the whole
    hand around the image does not steer. These are absolute board directions.
 
-The pointing gesture needs about 0.2 s of stable direction; repeated packets
+The pointing gesture needs about 0.1 s of stable direction; repeated packets
 tolerate UDP loss. Diagonal/unclear pointing and tracking loss send no new turn.
 The camera shows the direction recognized from the index-finger landmarks.
 For thumb pointing, fold all four fingers and extend the thumb clearly away
@@ -42,7 +42,7 @@ Each cell takes 2.4 s. During ordinary motion, a turn can replan the remaining
 part of the current cell, targeting the approaching corner. The replacement
 starts from the native position/velocity/acceleration and keeps those continuous,
 with a complete spacing certificate and speed/acceleration bounds. It is installed
-about 0.25 s after an accepted input; the pointing gesture itself has a 0.2 s hold.
+about 0.12 s after an accepted input; the pointing gesture itself has a 0.1 s hold.
 The replanner needs at least 0.55 s remaining after that planning allowance.
 Very late turns use the next available cell. Apple launches retain their smooth
 pickup motion, but their next segment can still receive direction updates.
@@ -106,3 +106,25 @@ depends on camera visibility and the existing SVM confidence threshold.
 This remains ideal simulation. Whole-fleet trajectories must certify >=0.52 m
 center separation and altitude >0.6 m; those checks do not establish physical
 rotor clearance or real tracking performance.
+
+## Live grid and steering latency
+
+The integrated panel now draws the same 10-by-8 grid and cell boundaries as the
+playable game. Snake enters a front view automatically; the view button can
+still switch to 3D. The rendered grid uses the scene's existing board constants.
+
+Pointing needs a 0.1-second hold and at least two valid observations. An unclear
+frame sends no turn; a gap of up to 80 ms can retain the current hold timer.
+A changed direction starts a new hold, and disabling sending resets it immediately.
+New valid turns replace older unacknowledged steering requests. They never replace
+landing, mode changes or the global two-fist command.
+
+The responsive-turn planning lead is 120 ms instead of 250 ms. Trajectory speed,
+acceleration, clearance checks and the minimum remaining turn time are unchanged.
+Very late, unsafe, reverse or apple-launch turns can still wait for the next safe
+cell. This update changes input latency, not the game's 2.4-second cell duration.
+
+The isolated native check recorded a 120 ms maximum turn-install delay, two
+responsive turns, zero missed joins and retained fleet separation. This measures
+accepted controller input to native path installation; camera exposure/inference,
+gesture hold, transport and motion through the corner add their own time.

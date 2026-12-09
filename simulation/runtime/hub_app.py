@@ -39,6 +39,7 @@ class HubApp:
     def __init__(self, server, bind='0.0.0.0', port=5055):
         self.server = server
         self.last_tick = -float('inf')
+        self.sample=0
         self.socket = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
         try: self.socket.bind((bind, port))
         except BaseException:
@@ -61,7 +62,11 @@ class HubApp:
             def scene_status():
                 points=all_feedback.snapshot()
                 if points is None or any(not math.isfinite(v) for p in points for v in p):return None
+                velocities=[[float(getattr(server.cfs[n].state.velocity,k)) for k in ('x','y','z')] for n in DRONES]
+                if any(not math.isfinite(v) for p in velocities for v in p):return None
                 return dict(points=[[round(v,4) for v in p] for p in points],
+                            velocities=[[round(v,4) for v in p] for p in velocities],
+                            sample=self.sample,time=server.backend.time(),
                             roles=self.scene_view.get('roles',[]),
                             head=self.scene_view.get('head_id'),
                             target=self.demo.snapshot() if self.demo_active() else None)
@@ -89,6 +94,7 @@ class HubApp:
 
     def update(self):
         self.last_tick = time.monotonic()
+        self.sample+=1
         self.controller.update(self.server.backend.time())
         if self.demo_active():
             cf=self.server.cfs['cf231']

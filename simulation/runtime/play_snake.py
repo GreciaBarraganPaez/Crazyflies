@@ -4,7 +4,7 @@ from simulation.scenes.play_snake import DRONES,HOME,DIRECTIONS,enter_plan,exit_
 from simulation.scenes.trajectories import fleet_join,rest
 from simulation.scenes.snake import ScenePlan
 
-RETARGET_LEAD=.25
+RETARGET_LEAD=.12
 
 
 def build_retarget(scene,start,duration,direction,home):

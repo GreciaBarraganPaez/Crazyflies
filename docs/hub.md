@@ -57,7 +57,7 @@ two-fist/two-index rules take priority over the custom pair classifier.
 
 **Snake:** selecting it starts takeoff and then the game automatically. Point your index finger or thumb
 in the desired left/right/up/down direction, keeping the other fingers folded. Hold for
-0.2 seconds; hand position in the image does not steer. Diagonal/unclear pointing
+0.1 seconds with at least two valid observations; hand position in the image does not steer. Diagonal/unclear pointing
 keeps the previous heading. Directions are relative to the mirrored camera.
 During ordinary motion, a certified partial-cell replan can apply a new turn at
 the approaching cell instead of one full cell later. It preserves position,

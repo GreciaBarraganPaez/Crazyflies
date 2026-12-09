@@ -110,6 +110,18 @@ class PointingTests(unittest.TestCase):
         self.assertIsNone(steering.update('right',1))
         self.assertEqual(steering.update('right',1.21),'right')
 
+    def test_fast_turn_needs_two_samples_and_brief_uncertainty_never_sends(self):
+        steering=PointingSteering()
+        self.assertIsNone(steering.update('up',0.))
+        self.assertEqual(steering.update('up',.11),'up')
+        self.assertIsNone(steering.update(None,.14))
+        self.assertIsNone(steering.update('up',.18))
+        self.assertEqual(steering.update('up',.27),'up')
+        self.assertIsNone(steering.update('right',.3))
+        self.assertEqual(steering.update('right',.41),'right')
+        self.assertIsNone(steering.update('left',.42,enabled=False))
+        self.assertIsNone(steering.update('left',.7))
+
     def test_follow_instructions_distinguish_ground_arm_takeoff_and_tracking(self):
         status=dict(mode='follow',phase='active',state='grounded',armed=False)
         self.assertIn('Press E',follow_instruction(status,False,0,False))

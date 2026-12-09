@@ -1,0 +1,35 @@
+{
+  "date": "2026-12-09",
+  "result": "passed",
+  "offline_tests": 245,
+  "telemetry_request_rate_hz": 30,
+  "previous_rate_hz": 10,
+  "display_prediction_cap_ms": 50,
+  "scene_stale_cutoff_ms": 250,
+  "renderer_offline_mean_ms": 4.53,
+  "camera_capture_buffer": "Best-effort one frame; backend may ignore this setting.",
+  "snake_grid": {
+    "width": 10,
+    "height": 8,
+    "source": "simulation.scenes.play_snake",
+    "preview": "reports/interface/snake-grid.png"
+  },
+  "steering": {
+    "hold_ms": 100,
+    "minimum_observations": 2,
+    "uncertain_frame_grace_ms": 80,
+    "latest_pending_turn_wins": true,
+    "planner_lead_ms": 120,
+    "measured_native_install_delay_ms": 120.00000000006139,
+    "missed_native_joins": 0,
+    "minimum_fleet_center_spacing_m": 0.5499998539660357,
+    "collision_and_acceleration_checks_unchanged": true,
+    "late_or_unsafe_turns_may_wait": true
+  },
+  "native_reports": [
+    "reports/simulation/hub.json",
+    "reports/simulation/hub-startup.json"
+  ],
+  "transport_check": "Passed with local UDP-only Fast DDS transport on isolated ROS domain 91 after a default-transport discovery timeout.",
+  "live_startup": "Normal launcher verified: grounded menu, 19 position/velocity samples and one responding camera/control-panel window."
+}

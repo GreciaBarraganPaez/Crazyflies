@@ -28,6 +28,7 @@ from app.hand_steering import HandSteering
 from app.pointing_direction import pointing_direction, snake_pose, snake_pointer_kind, menu_pose, PointingSteering
 from app.hand_tracking import hand_position
 from app.camera_capture import CameraCapture
+from app.drone_view import ScenePreview
 from app.gesture_practice import GesturePractice
 from app.follow_selection import FollowSelection
 from app.body_tracking import BodyTracker, MODEL_PATH as BODY_MODEL_PATH
@@ -157,6 +158,7 @@ def main():
     last_action = 'none'
     steering=HandSteering() if args.snake_steering=='position' else PointingSteering()
     dashboard = None
+    scene_preview = ScenePreview()
     practice = GesturePractice()
     follow_selection = FollowSelection()
     body_tracker = None
@@ -345,8 +347,14 @@ def main():
                     else:
                         print('PREVIEW:', last_action)
                 if dashboard is not None:
-                    display_status = follow_selection.status(hub_status) if follow_selection.active else hub_status
-                    view = panel_state(display_status, enabled, hub_input, now, label=label,
+                    view_now=time.monotonic()
+                    hub.tick(view_now)
+                    latest_status=hub.status if hub.fresh(view_now) else None
+                    follow_selection.guard(latest_status)
+                    practice.guard(latest_status)
+                    display_status=follow_selection.status(latest_status) if follow_selection.active else latest_status
+                    display_status=scene_preview.present(display_status,view_now)
+                    view = panel_state(display_status, enabled, hub_input, view_now, label=label,
                         hand_count=len(predictions), tracked=tracking_point is not None,
                         last_action=last_action, custom_labels=pair_model.classes_ if pair_model is not None else (),
                         calibration=calibration, notice=calibration_notice,
@@ -355,7 +363,7 @@ def main():
                     render_camera(frame, view, hand_count=len(predictions),
                         camera_range=follow_range if (follow_control and not body_control and hub_status.get('follow_kind')!='demo') or calibration is not None else None,
                         tracking_point=tracking_point if (follow_control and hub_status.get('follow_kind')!='demo') or calibration is not None else None)
-                    dashboard.show(view, frame, now)
+                    dashboard.show(view, frame, view_now)
                 else:
                     status = 'SENDING ON' if args.send and enabled else 'PREVIEW ONLY'
                     confidence_text = 'position' if follow_control else 'geometry' if snake_pointer else f'{score:.2f}'

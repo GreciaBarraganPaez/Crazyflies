@@ -11,7 +11,7 @@
   "follow_drones": 1,
   "ground_verified_between_modes": true,
   "unused_drones_stayed_grounded": true,
-  "minimum_center_spacing_m": 0.549999911682886,
+  "minimum_center_spacing_m": 0.5499998539660357,
   "clock_checked_grid_entry_exit": true,
   "clock_after_animation": true,
   "clock_to_animation": true,
@@ -25,7 +25,7 @@
   "snake_automatic_start": true,
   "palm_and_single_fist_ignored": true,
   "snake_responsive_turns": 2,
-  "snake_max_retarget_delay_s": 0.260000000000133,
+  "snake_max_retarget_delay_s": 0.12000000000006139,
   "missed_snake_joins": 0,
   "simulated_seconds": 184.3600000000205
 }

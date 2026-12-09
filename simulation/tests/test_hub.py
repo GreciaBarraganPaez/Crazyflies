@@ -216,6 +216,35 @@ class Socket:
 
 
 class LinkTests(unittest.TestCase):
+    def test_latest_snake_turn_replaces_pending_turn_without_overwriting_exit(self):
+        sock=Socket();link=HubLink(sock,('127.0.0.1',5055))
+        link.status=dict(session='a',epoch=1,mode='snake');link.received=0.
+        self.assertTrue(link.command('up',.1))
+        first=link.pending[0]['seq']
+        self.assertTrue(link.command('right',.15))
+        self.assertEqual(link.pending[0]['action'],'right')
+        self.assertGreater(link.pending[0]['seq'],first)
+        count=len(sock.sent)
+        self.assertTrue(link.command('right',.16));self.assertEqual(len(sock.sent),count)
+        sock.received.append((encode(session='a',epoch=1,mode='snake',ack=first),('127.0.0.1',5055)))
+        link.tick(.17)
+        self.assertEqual(link.pending[0]['action'],'right')
+        self.assertTrue(link.command('menu',.2))
+        self.assertFalse(link.command('left',.21))
+        self.assertEqual(link.pending[0]['action'],'menu')
+
+    def test_reordered_scene_reply_does_not_move_display_back_in_time(self):
+        sock=Socket();peer=('127.0.0.1',5055);link=HubLink(sock,peer)
+        for sample in (12,11):
+            sock.received.append((encode(session='a',epoch=1,mode='snake',ack=-1,scene={'sample':sample}),peer))
+        link.tick(0.)
+        self.assertEqual(link.status['scene']['sample'],12)
+
+    def test_status_polling_can_refresh_faster_than_ten_hz(self):
+        sock=Socket();link=HubLink(sock,('127.0.0.1',5055))
+        for now in (0.,.02,.04,.06,.08):link.tick(now)
+        self.assertGreaterEqual(sum(p['action']=='status' for p,_ in sock.sent),3)
+
     def test_end_run_supersedes_a_pending_selection(self):
         sock=Socket();link=HubLink(sock,('127.0.0.1',5055))
         link.status=dict(session='a',epoch=0);link.received=0

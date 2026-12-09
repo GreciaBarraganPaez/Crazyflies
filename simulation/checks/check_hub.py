@@ -100,7 +100,7 @@ def main():
                 if peak==8 and player.state=='ready':break
             else:raise AssertionError(('Snake did not finish',peak,player.state))
             assert server.snake.responsive_turns>=2,server.snake.responsive_turns
-            assert server.snake.max_retarget_delay<.35,server.snake.max_retarget_delay
+            assert server.snake.max_retarget_delay<.2,server.snake.max_retarget_delay
             event('menu'); until(lambda:hub.mode is None)
             event('select_follow'); modes.append(hub.mode)
             until(lambda:hub.state=='ready')

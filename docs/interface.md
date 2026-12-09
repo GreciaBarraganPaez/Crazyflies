@@ -59,3 +59,20 @@ available when launching `app.gesture_sender` directly to use the previous overl
 If the Windows camera opens without frames at startup, the webcam tries a brief
 warmup and then DirectShow. It does not replace a running camera after tracking
 loss; existing loss/quit behavior is retained.
+
+## Smoother live preview
+
+The webcam requests hub status at up to 30 Hz rather than 10 Hz, and consumes
+new replies again after camera inference, just before drawing. The simulator
+adds a monotonic sample number, simulation time and measured velocity to scene
+snapshots. Older reordered samples are ignored.
+
+Display-only prediction advances positions from measured velocities for at most
+50 ms between snapshots, scaled to observed simulation time. It does not update
+any controller or overwrite the measured hub status. If the scene stops updating
+for 250 ms the preview clears instead of inventing continued movement. Older
+servers without velocity/sample fields still draw measured positions normally.
+Actual frame rate also depends on camera inference and the computer's load.
+
+The camera also requests a one-frame capture buffer where its backend supports
+that setting; unsupported backends are allowed to keep their default.
