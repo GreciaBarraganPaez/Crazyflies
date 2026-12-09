@@ -21,12 +21,13 @@ def formation_hints(custom_labels=()):
 
 def print_control_guide(custom_labels=()):
     print('\nUnified hub gesture map')
-    print('Ground menu: hold 1 = start formations; 2 = start Snake; 3 = start following')
-    print('Mode selection takes off automatically. Two fists (1.2s): end run / land / menu')
+    print('Ground menu: hold 1 = start formations; 2 = start Snake; 3 = choose Hand / Body following')
+    print('Follow: then hold 1=Hand / 2=Body to take off. Two fists (1.2s): end run / land / menu')
     print('Palm and single fist: no command. No separate arming or takeoff pose.')
     print('Formations:')
     for line in formation_hints(custom_labels):
         print('  '+line)
     print('Snake starts after takeoff; point INDEX or THUMB LEFT / RIGHT / UP / DOWN to steer')
-    print('Follow: move ONE hand in ANY pose; missing tracking brakes to hover')
+    print('Follow: move ONE hand in ANY pose, or one body; missing tracking brakes to hover')
+    print('Help: P starts grounded gesture practice; P exits. No drone commands in Practice.')
     print('Hands can stay visible. E enables sending; X ends/lands; Q quits with a landing request.')

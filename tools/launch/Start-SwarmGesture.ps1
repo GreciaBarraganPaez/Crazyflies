@@ -176,6 +176,9 @@ switch ($Role) {
             'app\gesture_sender.py',
             'app\hand_steering.py',
             'app\hand_tracking.py',
+            'app\body_tracking.py',
+            'app\gesture_practice.py',
+            'app\follow_selection.py',
             'app\pointing_direction.py',
             'app\gesture_features.py',
             'app\gesture_gate.py',
@@ -183,6 +186,8 @@ switch ($Role) {
             'app\two_hand_features.py',
             'app\model_features.py',
             'app\control_guide.py',
+            'app\hub_dashboard.py',
+            'app\drone_view.py',
             'app\follow_calibration.py',
             'simulation\core\follow_status.py',
             'models\hand_landmarker.task',
@@ -244,8 +249,8 @@ switch ($Role) {
         Launch-Window 'webcam'
         Write-Host 'Opened four terminals.'
         if ($FormationMode -eq 'hub') {
-            Write-Host 'Click the webcam and press E; 1=formations, 2=Snake, 3=follow.'
-            Write-Host 'Choosing a mode starts takeoff automatically. Two fists held 1.2 seconds ends the run and opens the menu. Palm/single fist do nothing.'
+            Write-Host 'Use Enable sending in the control panel (or E); 1=formations, 2=Snake, 3=follow.'
+            Write-Host 'Formations/Snake start takeoff; Follow asks 1=Hand / 2=Body first. Two fists held 1.2 seconds ends the run and opens the menu. Palm/single fist do nothing.'
             return
         }
         Write-Host "1. In the BRIDGE terminal, wait for 'Listening on UDP' and enter: a"
@@ -277,7 +282,7 @@ switch ($Role) {
         }
         if ($FormationMode -eq 'hub') {
             Write-Host 'Unified hub: E in webcam, then 1/2/3 to choose a mode.' -ForegroundColor Cyan
-            Write-Host 'Mode selection starts takeoff. Two fists=end run and ground menu; palm/single fist=no command.' -ForegroundColor Cyan
+            Write-Host 'Formations/Snake take off directly; Follow asks Hand or Body. Two fists=end run and ground menu; palm/single fist=no command.' -ForegroundColor Cyan
         }
         Run-UbuntuScript 'start_bridge.sh'
     }
@@ -302,7 +307,7 @@ switch ($Role) {
         }
         $WSL_IP = $ipv4[0]
         Write-Host "Sending to WSL at $WSL_IP" -ForegroundColor Cyan
-        Write-Host 'Click inside the camera window and press E to enable sending.' -ForegroundColor Cyan
+        Write-Host 'Use Enable sending in the hub panel, or press E inside the camera window.' -ForegroundColor Cyan
         $senderArgs = @('-m','app.gesture_sender','--model','models/gesture_svm_mirrored.joblib','--send','--host',$WSL_IP)
         if ($FormationMode -eq 'hub') { $senderArgs += @('--hub','--hub-hosts') + $ipv4 }
         if ($FormationMode -eq 'animations' -and $SimulationProfile -eq 'preview') { $senderArgs += '--two-hands' }

@@ -16,7 +16,7 @@ def discover_host(candidates, port, timeout=6.):
             for host in hosts:
                 try: udp.sendto(encode(client='hub-discovery', action='status'), (host, port))
                 except OSError: continue
-            try: data, peer = udp.recvfrom(2048)
+            try: data, peer = udp.recvfrom(8192)
             except (TimeoutError, ConnectionResetError): continue
             if peer[0] not in hosts or peer[1] != port: continue
             try: status = json.loads(data)
@@ -51,7 +51,7 @@ class HubLink:
 
     def tick(self, now):
         for _ in range(32):
-            try: data, peer = self.udp.recvfrom(2048)
+            try: data, peer = self.udp.recvfrom(8192)
             except (BlockingIOError, ConnectionResetError): break
             if peer != self.address: continue
             try: status = json.loads(data)
@@ -83,7 +83,7 @@ class HubLink:
 
     def command(self, action, now):
         if not self.fresh(now): return False
-        if self.pending and action not in ('menu', 'palm'): return False
+        if self.pending and action not in ('menu', 'land', 'palm'): return False
         self.sequence += 1
         packet = dict(action=action, seq=self.sequence, session=self.status['session'], epoch=self.status['epoch'])
         self.pending = (packet, now)
