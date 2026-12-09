@@ -17,7 +17,8 @@ separate hardware work and validation.
 
 The unified gesture hub now switches between formations, eight-drone playable
 Snake and one-drone hand following through a measured-ground menu. The user has
-confirmed the full gesture workflow. Body/person following remains future work.
+confirmed the full gesture workflow. Body following is now implemented locally
+through the same bounded follow runtime, pending camera acceptance.
 The current recognition milestone is the [gesture lab](gesture-lab.md): guided
 two-hand Heart recording, independent-session candidate evaluation and preview
 with the global control priorities. Heart now has three recorded sessions and
@@ -35,7 +36,9 @@ gesture to end a run; palm and single fist are ignored. Snake accepts certified 
 optional thumb steering after the simplified flow and turn checks pass.
 Snake starts automatically after its mode's takeoff; an optional calibration is
 available from the grounded menu before starting Follow.
-These updated camera controls need user acceptance. Body tracking remains next.
+The user confirmed the updated controls work. The next interface milestone adds
+a simpler Main / Help / Details interface with an integrated camera and live drone view. Hand following is preserved. The next local update adds grounded gesture practice
+and a Hand/Body Follow choice; body camera acceptance remains pending.
 See [hand following](hand-follow.md) and [the hub](hub.md).
 
 Continuous symmetric heart, traveling sine and constant-size rotating spiral are

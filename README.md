@@ -13,24 +13,36 @@ not been validated.
 
 Double-click **Start-SwarmGesture.cmd** in this folder. It opens the four
 terminals for one shared **gesture hub**. Wait for **Listening on UDP**, click
-the webcam window and press **E**, then select:
+**Start gestures** in the integrated window (or press **E**), then select:
 
 | Ground-menu gesture | Mode |
 | --- | --- |
 | One finger | Formations (19 drones) |
 | Two fingers / peace | Playable Snake (8 active drones) |
-| Three fingers | Hand following (1 active drone) |
+| Three fingers | Follow: then 1 = Hand / 2 = Body (1 active drone) |
 
-Selecting a mode starts takeoff automatically. Snake also starts its game after
+Selecting Formations or Snake starts takeoff automatically. Follow opens a
+grounded choice: one finger for Hand, two for Body; the choice starts takeoff.
+Snake also starts its game after
 takeoff. No separate arming or takeoff pose is needed. Hold **two fists for
 1.2 seconds** to end the run, land and return to the menu. Selection unlocks only
 after ground positions are verified. Palm and single fist have no command in
 the hub; unused drones
 stay grounded. See [all hub controls and architecture](docs/hub.md).
 
+The hub opens one window with the camera and a live drone preview side by side.
+Main keeps the essential controls; Help explains gestures and Details holds status
+and calibration. See
+[the interface guide](docs/interface.md).
+
 Hand following maps one hand's left/right/up/down movement, in any pose, to one drone
-in a bounded vertical plane. Losing the hand decelerates into a hover. Body
-tracking is a future extension.
+in a bounded vertical plane. Body mode follows the midpoint of your visible
+shoulders and hips. Losing tracking decelerates into a hover. See
+[Hand and Body following](docs/body-follow.md).
+
+From the ground menu, **Help -> Practice gestures** lets you try menu, formation
+and Snake poses without sending drone commands. P exits Practice; live gesture
+sending stays paused until you explicitly enable it.
 
 Playable Snake accepts index-finger or thumb pointing for left/right/up/down.
 Single fist keeps the heading. Turns can replan the remaining part of an ordinary

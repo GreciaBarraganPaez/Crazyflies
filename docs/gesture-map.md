@@ -10,7 +10,9 @@ its candidate has been recorded, evaluated, previewed and enabled.
 | --- | --- | --- |
 | Ground menu | One index finger | Start Formations and take off |
 | Ground menu | Peace / two fingers | Take off and start Snake |
-| Ground menu | Three fingers | Start Follow and take off |
+| Ground menu | Three fingers | Open grounded Follow choice |
+| Follow choice | One finger | Start Hand following and take off |
+| Follow choice | Peace / two fingers | Start Body following and take off |
 | Any mode | Two fists held 1.2 seconds | Return to grid, land, open menu |
 | Any mode | Open palm or single fist | No command |
 | Formations | Peace | Pulsing Heart |
@@ -24,7 +26,7 @@ its candidate has been recorded, evaluated, previewed and enabled.
 | Snake, playing | Point index finger or thumb left/right/up/down; hold briefly | Steer by pointing direction |
 | Follow, after takeoff | Move one hand in any pose | Follow horizontally/vertically |
 
-Mode selection launches the active drones automatically. Hands can stay visible;
+Formations/Snake selection launches the active drones automatically; Follow first asks Hand or Body. Hands can stay visible;
 there is no separate arming or takeoff pose. Normal
 commands require a stable 0.7-second hold. Two fists takes priority over custom
 formation recognition. Palm and single fist are ignored.
@@ -60,5 +62,5 @@ predictions. A second participant and different lighting/backgrounds are the
 next evaluation step. The automated checks do not replace this visual test.
 
 For individual commands and the recording walkthrough, see
-[Gesture Lab](gesture-lab.md). Body following and interlocking rings follow this
-recognition milestone; they are not implemented by the lab changes.
+[Gesture Lab](gesture-lab.md). Body following is implemented separately from Gesture Lab; see [body following](body-follow.md).
+Interlocking rings remain a future scene.

@@ -4,9 +4,14 @@ Double-click **Start-SwarmGesture.cmd** in the repository root. It opens four
 terminals: ROS + RViz, gesture bridge, colored markers, and Windows webcam.
 The root shortcut now selects the **unified gesture hub**, without physics.
 Use its [ground menu and global gestures](hub.md) to move between formations,
-playable Snake and hand following without reopening the terminals. The following
-formation controls also remain available in the standalone Tools option 7.
+playable Snake and hand following without reopening the terminals.
+Wait for **Listening on UDP**, click **Start gestures** in the integrated
+window (or press **E**), then hold 1/2/3 fingers. The hub takes off automatically.
+See [the interface guide](interface.md).
 
+## Standalone formations
+
+The following formation controls remain available in **Tools option 7**.
 Wait for **Listening on UDP** in the bridge, enter **a + Enter**, then click
 the webcam window and press **E** to enable gesture sending.
 

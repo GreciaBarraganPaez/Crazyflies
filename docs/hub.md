@@ -8,18 +8,20 @@ available through `SwarmGesture-Tools.cmd`.
 
 ## Start and select
 
-Stop the previous programs before starting this new server version. In the webcam
-window, press **E** to enable commands. When the
+Stop the previous programs before starting this new server version. In the integrated
+window, click **Start gestures** or press **E**. When the
 ground menu is visible, hold one of these single-hand poses for 0.7 seconds:
 
 | Menu pose | Mode | Active drones |
 | --- | --- | --- |
 | One index finger | Formations | 19 |
 | Two fingers / peace | Playable Snake | 8 |
-| Three fingers | Hand following | 1 (`cf231`) |
+| Three fingers | Follow choice: 1 Hand / 2 Body | 1 (`cf231`) |
 
 Hold the chosen menu pose for 0.7 seconds: selecting the mode starts takeoff
-automatically. There is no separate arming or takeoff pose, and hands can stay
+automatically for Formations/Snake. Follow first opens a grounded choice: hold
+one finger for Hand or two for Body; that choice starts takeoff. There is no
+separate arming pose, and hands can stay
 visible. Snake starts its game after takeoff; Formations waits for a formation
 pose, and Follow tracks one hand in any pose. Fresh measured ground confirmation
 is still required before selecting a mode. Standalone tools retain their
@@ -87,8 +89,9 @@ The cruise command is 0.85 m/s per axis; full polynomial velocity bounds must
 remain below 1.2 m/s per axis. Segments overlap so the native planner keeps
 moving between updates rather than stopping at every short endpoint.
 If valid hand updates stop for 0.6 seconds, the drone decelerates into a hover.
-This is hand-position following, not a body tracker or depth estimation.
-Body following remains future work behind the same follow-mode interface.
+Hand mode follows hand position; Body mode follows the visible torso. Both use
+a bounded camera plane with fixed drone depth rather than depth estimation.
+[Body following](body-follow.md) now uses the same bounded follow interface.
 
 Follow now supports optional [camera-range calibration](hand-follow.md) with
 **C** while grounded and unarmed; **Space** captures each comfortable edge.

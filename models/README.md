@@ -27,3 +27,11 @@ current Windows environment; their inference API smoke checks pass, but real
 camera recognition still needs evaluation. No environment upgrade or automatic
 model replacement was performed during integration. Only load trusted local
 joblib files.
+
+## Body-follow tracking model
+
+`pose_landmarker_lite.task` is the official versioned Lite pose bundle used by
+[MediaPipe Pose Landmarker](https://developers.google.com/edge/mediapipe/solutions/vision/pose_landmarker).
+The pinned source (`float16/1`), byte count and SHA256 are in
+`pose_landmarker_lite.json`. It is independent of the gesture SVMs and does not
+change their training data. Body mode loads it locally before takeoff.

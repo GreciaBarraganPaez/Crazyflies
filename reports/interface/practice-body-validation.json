@@ -1,0 +1,31 @@
+{
+  "date": "2026-12-09",
+  "result": "passed",
+  "offline_tests": 231,
+  "practice": {
+    "ground_menu_only": true,
+    "gesture_and_tracking_commands_suppressed": true,
+    "enable_blocked": true,
+    "stale_or_changed_server_cancels": true,
+    "exit_keeps_sending_disabled": true
+  },
+  "follow": {
+    "local_grounded_hand_body_choice": true,
+    "hand_calibration_preserved": true,
+    "body_bypasses_hand_calibration": true,
+    "two_fists_preserved": true,
+    "uncertain_or_multiple_bodies_pause": true
+  },
+  "model": {
+    "load_and_blank_frame": "passed",
+    "metadata": "models/pose_landmarker_lite.json",
+    "real_camera_acceptance": "pending"
+  },
+  "native": {
+    "report": "reports/simulation/hub-startup.json",
+    "ros_domain": 91,
+    "local_only_discovery": true,
+    "hand_and_body_follow_takeoff_hover_and_menu": "passed"
+  },
+  "live_reload": "Pending: existing live run remained airborne in Formations at last read-only status check."
+}

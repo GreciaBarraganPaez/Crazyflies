@@ -1,10 +1,10 @@
 # Hand following and calibration
 
 Use the normal `Start-SwarmGesture.cmd` launcher. On the grounded menu, three
-fingers select Follow. One drone follows one hand in any pose in the camera plane;
+fingers open Follow, then one finger selects Hand and starts takeoff. One drone follows one hand in any pose in the camera plane;
 the other eighteen remain grounded. This is hand following, not body tracking.
 
-No physical drone is required. Selecting Follow starts takeoff automatically.
+No physical drone is required. Choosing Hand in the Follow submenu starts takeoff automatically.
 Wait for the airborne grid, then move one hand in any pose. No additional arming
 or takeoff pose is needed; the camera shows the current step.
 Tracking uses the palm landmarks directly, independent of gesture labels and
@@ -25,7 +25,7 @@ finishes or is cancelled.
 3. Each edge needs a separate Space press. Keep only one hand visible.
    Tracking loss or movement restarts that edge's steady hold; too small a range
    asks for a retry.
-4. After saving, press **E** to enable sending, then show three fingers to start Follow.
+4. After saving, press **E** to enable sending, then show three fingers and choose one finger for Hand.
 
 C cancels an unfinished calibration and retains the previous bounds. **R** resets
 to the full camera frame at the grounded menu. If mode/status changes while

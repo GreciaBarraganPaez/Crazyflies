@@ -62,7 +62,12 @@ its confirmation because it stops every WSL application, including Docker.
 
 | New location | Purpose | Used by |
 | --- | --- | --- |
-| `app/gesture_sender.py` | Webcam, MediaPipe, classifier, display and UDP sender | Every launch |
+| `app/gesture_sender.py` | Webcam, MediaPipe, classifier and UDP sender | Every launch |
+| `app/gesture_practice.py` | Grounded, local gesture exercises without drone commands | Help / Practice |
+| `app/follow_selection.py` | Grounded Hand / Body submenu | Follow |
+| `app/body_tracking.py` | Confidence-checked torso target from local pose landmarks | Body follow |
+| `app/drone_view.py` | Read-only view of actual simulator positions | Unified hub |
+| `app/hub_dashboard.py` | One-window Main / Help / Details interface with camera preview | Unified hub |
 | `app/gesture_features.py` | Converts 21 landmarks into the same normalized 63 features used in training | Sender, recorder, trainer, prediction preview |
 | `app/gesture_gate.py` | Requires a stable gesture and suppresses repeated triggers | Sender |
 | `app/hand_steering.py` | Hand-position zones and debounce | Hand-game sender mode |

@@ -1,0 +1,25 @@
+{
+  "date": "2026-12-09",
+  "result": "passed",
+  "offline_tests": 215,
+  "sender_integration": "Single-window navigation/rendering and existing local command paths covered by tests",
+  "layout_review": [
+    "Main with side-by-side camera/drone view",
+    "Help",
+    "Details with calibration camera"
+  ],
+  "preview": "reports/interface/main.png",
+  "checks": [
+    "Fresh measured position snapshots",
+    "Stale/offline scene hidden",
+    "Front and angled projection",
+    "Contextual guides moved to Help",
+    "Calibration moved to Details with camera",
+    "Navigation and view changes stay local",
+    "Existing hold timer, two-fist priority and end-run command path preserved"
+  ],
+  "live_camera_acceptance": "New interface launched; user visual acceptance pending",
+  "body_following_added": false,
+  "motion_planner_changed": false,
+  "native_transport": "passed on isolated ROS domain 91 with local-only discovery; actual positions verified through takeoff and follow/hover/landing"
+}
