@@ -22,6 +22,7 @@ class HubController:
         self.clock = swarm.timeHelper.time
         self.grid_arrived = grid_arrived
         self.mode = None
+        self.follow_kind = 'hand'
         self.returning = False
         self.snake_autostart = False
         self.epoch = 0
@@ -62,8 +63,13 @@ class HubController:
                     mode_selection_takes_off=True,
                     ack=self.acks.get(client, -1))
         if self.mode=='follow':
+            status['follow_kind']=self.follow_kind
             feedback=getattr(self.active,'tracking_status',None)
             status['follow']=feedback() if feedback else dict(state='idle',age=None,speed=0.)
+        scene=getattr(self,'scene_status',None)
+        # The Windows viewer requests this over UDP. Keep the existing ROS
+        # status topic small for marker subscribers that do not need positions.
+        if scene and client is not None: status['scene']=scene()
         return status
 
     def process_packet(self, data):
@@ -93,11 +99,13 @@ class HubController:
             self.handle(action)
         return encode(**self.status(client))
 
-    def select(self, mode):
+    def select(self, mode, follow_kind='hand'):
+        if follow_kind not in ('hand','body'):return
         if mode not in MODES or self.mode is not None or self.returning or not self.grounded():
             self.message = 'Mode selection waits for the ground menu'
             return
         self.mode = mode
+        self.follow_kind = follow_kind
         self.epoch += 1
         self.active.armed = False
         self.snake_autostart = mode=='snake'
@@ -124,7 +132,9 @@ class HubController:
         if label in ('palm','fist','arm','one'): return
         if self.returning:
             return
-        if label.startswith('select_'):
+        if label=='select_follow_body':
+            self.select('follow','body')
+        elif label.startswith('select_'):
             self.select(label.removeprefix('select_'))
         elif self.active:
             self.active.handle(label, now)

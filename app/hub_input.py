@@ -28,7 +28,8 @@ class HubInput:
         return StableGestureGate(self.hold, self.cooldown, known=COMMANDS | {'menu', 'arm'})
 
     def update(self, label, now, status, source=None):
-        if status.get('mode')=='follow' and label!='menu':label='uncertain'
+        choosing=status.get('phase')=='choose_follow'
+        if status.get('mode')=='follow' and not choosing and label!='menu':label='uncertain'
         if label in ('palm','fist','arm'):
             label='uncertain'
         context = (status.get('session'), status.get('epoch'))
@@ -63,6 +64,7 @@ class HubInput:
         if event is None: return None
         self.last_event_label = label
         if event == 'menu': return event
+        if choosing:return {'one':'select_follow','peace':'select_follow_body'}.get(event)
         if status.get('phase') == 'returning': return None
         if status.get('mode') == 'menu': return MENU_CHOICES.get(event)
         if event=='one':return None

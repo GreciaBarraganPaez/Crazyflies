@@ -53,11 +53,20 @@ class HubApp:
             player = HubPlayerController(subset(swarm,DRONES[:8]),feedback(DRONES[:8],HOME[:8]))
             follower = HandFollowController(subset(swarm,DRONES[:1]),feedback(DRONES[:1],HOME[:1]))
             self.controller = HubController(swarm,all_feedback,dict(formations=formation,snake=player,follow=follower))
+            self.scene_view = {}
+            def scene_status():
+                points=all_feedback.snapshot()
+                if points is None or any(not math.isfinite(v) for p in points for v in p):return None
+                return dict(points=[[round(v,4) for v in p] for p in points],
+                            roles=self.scene_view.get('roles',[]),
+                            head=self.scene_view.get('head_id'))
+            self.controller.scene_status=scene_status
             player.send_command = lambda data:server.receive_scene(SimpleNamespace(data=json.dumps(data)))
             follower.send_command = lambda data:server.receive_follow(SimpleNamespace(data=json.dumps(data)))
             follower.tracking_status = server.follow.status
             scene_event = server.scene_event
             def scene(data):
+                if 'roles' in data:self.scene_view=dict(data)
                 player.receive_status(SimpleNamespace(data=json.dumps(data))); scene_event(data)
             server.scene_event = scene
             blend_event = server._blend_event

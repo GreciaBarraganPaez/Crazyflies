@@ -26,6 +26,24 @@ class Ground:
 
 
 class HubTests(unittest.TestCase):
+    def test_body_follow_uses_the_same_ground_lock_and_takeoff_controller(self):
+        self.hub.process_packet(self.packet('select_follow_body'))
+        self.assertEqual(self.hub.status()['follow_kind'],'body')
+        self.assertEqual(self.hub.active.calls,['arm','one'])
+        self.hub.handle('select_follow');self.assertEqual(self.hub.follow_kind,'body')
+        self.hub.handle('menu');self.assertTrue(self.hub.returning)
+        self.setUp();self.ground.arrived=False
+        self.hub.process_packet(self.packet('select_follow_body'))
+        self.assertIsNone(self.hub.mode)
+
+    def test_scene_snapshot_is_read_only_status_data(self):
+        points=[[float(i),0.,.04] for i in range(19)]
+        self.hub.scene_status=lambda:dict(points=points,roles=[],head=None)
+        response=json.loads(self.hub.process_packet(encode(client='viewer',action='status')))
+        self.assertEqual(response['scene']['points'],points)
+        self.assertNotIn('scene',self.hub.status())
+        self.assertTrue(all(not flight.calls for flight in self.flights.values()))
+
     def test_follow_feedback_is_reported_without_changing_lifecycle_state(self):
         self.hub.select('follow')
         self.hub.active.tracking_status=lambda:dict(state='hover',age=1.2,speed=.01)
@@ -190,6 +208,16 @@ class Socket:
 
 
 class LinkTests(unittest.TestCase):
+    def test_end_run_supersedes_a_pending_selection(self):
+        sock=Socket();link=HubLink(sock,('127.0.0.1',5055))
+        link.status=dict(session='a',epoch=0);link.received=0
+        self.assertTrue(link.command('select_follow',.1))
+        self.assertTrue(link.command('land',.2))
+        self.assertEqual(link.pending[0]['action'],'land')
+        link.tick(.4)
+        self.assertEqual([p['action'] for p,_ in sock.sent if p['action']!='status'],
+                         ['select_follow','land','land'])
+
     def test_fresh_windows_socket_can_poll_before_first_send(self):
         with socket.socket(socket.AF_INET,socket.SOCK_DGRAM) as udp:
             link=HubLink(udp,('127.0.0.1',5055))

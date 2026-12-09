@@ -20,6 +20,7 @@ class HubMarkers(DroneMarkers):
         self.roles = ('parked',)*8
         self.head = None
         self.follow = {}
+        self.follow_kind = 'hand'
         qos = QoSProfile(depth=1, durability=DurabilityPolicy.TRANSIENT_LOCAL)
         super().__init__(marker_qos=qos)
         self.destroy_timer(self.timer)
@@ -35,7 +36,8 @@ class HubMarkers(DroneMarkers):
         self.mode = data.get('mode', 'menu')
         self.caption = f'{self.mode.upper()} | {data.get("state", "")} | {data.get("message", "")}'
         self.follow = data.get('follow') if isinstance(data.get('follow'),dict) else {}
-        if self.mode=='follow': self.caption += ' | '+follow_message(self.follow)
+        self.follow_kind=data.get('follow_kind','hand')
+        if self.mode=='follow': self.caption += ' | '+follow_message(self.follow,self.follow_kind)
 
     def receive_snake(self, message):
         try: data = json.loads(message.data)

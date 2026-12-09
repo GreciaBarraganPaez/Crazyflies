@@ -1,4 +1,4 @@
-"""One drone follows a bounded hand position; all others stay on the ground."""
+"""One drone follows a bounded camera target; all others stay on the ground."""
 from simulation.controllers.gesture_bridge import SimulationController
 from simulation.core.static_shapes import DRONES, HOME
 
@@ -40,4 +40,4 @@ class HandFollowController(SimulationController):
         super().land(reason, now)
 
     def keyboard_command(self, command):
-        print('FOLLOW: two index fingers=arm, one=takeoff/track, fist=grid, palm=land, two fists=menu.', flush=True)
+        print('FOLLOW: ground menu 3, then 1=Hand / 2=Body; two fists=end run/menu; X=land.', flush=True)

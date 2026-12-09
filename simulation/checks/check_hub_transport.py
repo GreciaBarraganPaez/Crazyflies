@@ -46,7 +46,7 @@ def main():
                     seq+=1; packet.update(seq=seq,session=status['session'],epoch=status['epoch'])
                 if point is not None: packet['point']=point
                 udp.sendto(encode(**packet),destination)
-                try: data,peer=udp.recvfrom(2048)
+                try: data,peer=udp.recvfrom(8192)
                 except socket.timeout: return None
                 rclpy.spin_once(reader,timeout_sec=.01)
                 if peer==destination: status=json.loads(data)
@@ -58,6 +58,8 @@ def main():
                 if exchange() is not None: break
             else: raise AssertionError('No UDP status from launched hub')
             assert status['mode']=='menu'
+            assert len(status.get('scene',{}).get('points',[]))==19,'No live drone snapshot'
+            ground_snapshot=status['scene']['points']
             deadline=time.monotonic()+6
             while not snapshots and time.monotonic()<deadline:
                 rclpy.spin_once(reader,timeout_sec=.1)
@@ -72,6 +74,7 @@ def main():
                 if status['state']=='ready':break
                 time.sleep(.1)
             else:raise AssertionError(('Actual follow takeoff failed',status))
+            assert status['scene']['points'][0][2]>ground_snapshot[0][2]+1.,'Drone view did not track takeoff'
             start=time.monotonic()
             while time.monotonic()-start<3:
                 exchange('track',[.8,.35]);time.sleep(.1)
@@ -96,11 +99,36 @@ def main():
                 if status['mode']=='menu':break
                 time.sleep(.1)
             else:raise AssertionError(('Actual TF-ground verification failed',status))
+            exchange('select_follow_body')
+            assert status['follow_kind']=='body',status
+            deadline=time.monotonic()+10
+            while time.monotonic()<deadline:
+                exchange()
+                if status['state']=='ready':break
+                time.sleep(.1)
+            else:raise AssertionError(('Body follow takeoff failed',status))
+            for _ in range(10):
+                exchange('track',[.6,.4]);time.sleep(.1)
+            assert status['follow']['state']=='tracking',status
+            deadline=time.monotonic()+6
+            while time.monotonic()<deadline:
+                exchange()
+                if status['follow']['state']=='hover':break
+                time.sleep(.1)
+            else:raise AssertionError(('Body tracking loss did not hover',status))
+            exchange('menu')
+            deadline=time.monotonic()+20
+            while time.monotonic()<deadline:
+                exchange()
+                if status['mode']=='menu':break
+                time.sleep(.1)
+            else:raise AssertionError(('Body follow did not return to ground menu',status))
             assert all(child.poll() is None for child in children)
             assert 'FOLLOW' in seen_modes,seen_modes
             result=dict(result='passed',real_ros_launch=True,embedded_flight_controller=True,
                         measured_ground_confirmation=True,udp_handshake=True,mode_selection_starts_takeoff=True,
-                        keyboard_land_returns_menu=True,
+                        keyboard_land_returns_menu=True,live_scene_positions=True,
+                        body_follow_selection=True,body_follow_tracking_loss_hover=True,body_follow_two_fist_return=True,
                         hand_tracking_stream=True,mode_return=True,marker_process_running=True,
                         retained_marker_array=True,marker_drone_count=19,mode_colors_updated=True,
                         follow_hover_caption_and_color=True,follow_resumes_after_loss=True)

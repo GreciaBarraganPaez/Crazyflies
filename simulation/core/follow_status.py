@@ -8,15 +8,16 @@ def tracking_state(active, age, speed):
     return 'braking' if speed>.03 else 'hover'
 
 
-def follow_message(data):
+def follow_message(data,target='hand'):
     state=data.get('state') if isinstance(data,dict) else None
-    return {'tracking':'TRACKING - following hand',
+    message={'tracking':'TRACKING - following hand',
             'braking':'HAND LOST - slowing to hover',
             'hover':'HOVER - show one hand to resume',
             'idle':'READY - show one hand in any pose'}.get(state,'Waiting for follow status')
+    return message.replace('hand','body').replace(' in any pose','') if target=='body' else message
 
 
-def follow_instruction(status, enabled, hand_count, hand_tracked):
+def follow_instruction(status, enabled, hand_count, hand_tracked,target='hand'):
     if not enabled:return 'Press E to enable sending'
     if status.get('phase')=='returning':return 'Returning to menu; wait for landing'
     state=status.get('state')
@@ -24,6 +25,8 @@ def follow_instruction(status, enabled, hand_count, hand_tracked):
         return 'Waiting for mode-start takeoff; two fists ends the run'
     if state=='taking_off':return 'Taking off - wait for the airborne grid'
     if state in ('ready','following'):
+        if target=='body':
+            return 'Move your torso left/right/up/down' if hand_tracked else 'Show ONE person with shoulders and hips visible'
         if hand_count!=1:return 'Show ONE hand in any pose; keep your other hand out of view'
         if not hand_tracked:return 'Move one hand clearly into view; two fists ends the run'
         return 'Move your hand left/right/up/down - pose is ignored'
