@@ -12,6 +12,37 @@ from simulation.core.blended_transitions import BLEND_REQUESTS, BLEND_TRAJECTORY
 from simulation.core.static_shapes import DRONES
 
 
+# crazyflie_sim versions that still call plan_start_trajectory with the old
+# five-argument API are incompatible with newer cffirmware bindings. The new
+# binding separates relative position/yaw and adds start_from/start_yaw.
+# Keep the simulator's installed package untouched and normalize the legacy
+# call at this project entry point. This affects simulation only.
+_plan_start_trajectory = firm.plan_start_trajectory
+
+
+def _plan_start_trajectory_compat(planner, trajectory, reverse,
+                                  relative_position, *args):
+    if len(args) == 1:
+        # Legacy call: (..., relative, start_from)
+        start_from = args[0]
+        return _plan_start_trajectory(
+            planner, trajectory, reverse,
+            relative_position, relative_position, start_from, 0.0)
+    if len(args) == 3:
+        # Current call: (..., relative_position, relative_yaw,
+        #                 start_from, start_yaw)
+        relative_yaw, start_from, start_yaw = args
+        return _plan_start_trajectory(
+            planner, trajectory, reverse,
+            relative_position, relative_yaw, start_from, start_yaw)
+    raise TypeError(
+        'Unexpected plan_start_trajectory argument count: '
+        f'{4 + len(args)}')
+
+
+firm.plan_start_trajectory = _plan_start_trajectory_compat
+
+
 class ContinuousPreviewServer(CrazyflieServer):
     """Repeat reserved high-level trajectories at exact simulation-time boundaries."""
     def __init__(self):

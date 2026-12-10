@@ -11,6 +11,9 @@ not been validated.
 
 ## Start
 
+For the complete list of formations, hand signals and startup steps, see the
+[simulation quickstart](docs/SIMULATION_QUICKSTART.md).
+
 Double-click **Start-SwarmGesture.cmd** in this folder. It opens the four
 terminals for one shared **gesture hub**. Wait for **Listening on UDP**, click
 **Start gestures** in the integrated window (or press **E**), then select:

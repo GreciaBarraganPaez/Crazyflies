@@ -16,6 +16,7 @@ import colorsys
 import rclpy
 from rclpy.node import Node
 from visualization_msgs.msg import Marker, MarkerArray
+from std_msgs.msg import Bool
 from tf2_ros import Buffer, TransformListener, TransformException
 from rclpy.time import Time
 from simulation.visualization.formation_colors import ColorAnimator
@@ -41,6 +42,8 @@ class DroneMarkers(Node):
         self.palette = palette
         self.show_labels = show_labels
         self.radius = radius
+        self.hardware_active = False
+        self.create_subscription(Bool, '/swarmgesture/hardware/active', self._hardware_state, 10)
         self.color_animator=ColorAnimator()
         self.last_color_shape=None
         if palette=='auto':
@@ -57,6 +60,9 @@ class DroneMarkers(Node):
             'Project RViz config loads the MarkerArray automatically. '
             'Auto: red heart glow, blue/cyan travelling wave, gold spiral.'
         )
+
+    def _hardware_state(self, message):
+        self.hardware_active = bool(message.data)
 
     def make_marker(self, drone_name, index, color, kind):
         m = Marker()
@@ -111,9 +117,11 @@ class DroneMarkers(Node):
                 self.last_color_shape=shape
         for i, name in enumerate(DRONE_NAMES):
             color = colors[i] if self.palette=='auto' else get_color(i, self.palette)
+            if self.hardware_active and name == 'cf231':
+                color = (1.0, 0.85, 0.0)
             markers.markers.append(self.make_marker(name, i, color, 'halo'))
             markers.markers.append(self.make_marker(name, i, color, 'drone'))
-            if self.show_labels:
+            if self.show_labels or (self.hardware_active and name == 'cf231'):
                 markers.markers.append(self.make_marker(name, i, (1., 1., 1.), 'label'))
         if hasattr(self, 'decorate_markers'):
             self.decorate_markers(markers)

@@ -11,30 +11,22 @@ param(
 )
 
 $ErrorActionPreference = 'Stop'
-$Distribution = 'SwarmGesture-Ubuntu'
+$Distribution = $null
+$distributionCandidates = @('Ubuntu-24.04', 'Ubuntu-22.04')
+$installedDistributions = @(wsl.exe -l -q 2>$null | ForEach-Object { ($_ -replace "`0", '').Trim() } | Where-Object { $_ })
+foreach ($candidate in $distributionCandidates) {
+    if ($installedDistributions -notcontains $candidate) { continue }
+    & wsl.exe -d $candidate -- test -f /opt/ros/jazzy/setup.bash 2>$null
+    if ($LASTEXITCODE -eq 0) { $Distribution = $candidate; break }
+}
+if (-not $Distribution) {
+    throw 'No WSL distribution with ROS 2 Jazzy was found. Checked SwarmGesture-Ubuntu, Ubuntu-24.04 and Ubuntu-22.04.'
+}
+Write-Host "Using WSL distribution: $Distribution" -ForegroundColor Cyan
 $ProjectRoot = [IO.Path]::GetFullPath((Join-Path $PSScriptRoot '..\..'))
 $SimulationDir = Join-Path $ProjectRoot 'simulation'
 $SimulationLaunchDir = Join-Path $SimulationDir 'launch'
-$WindowsPython = $null
-
-function Resolve-WindowsPython {
-    $candidates = @((Join-Path $ProjectRoot '.venv\Scripts\python.exe'))
-    $installed = Get-Command python -ErrorAction SilentlyContinue
-    if ($installed) { $candidates += $installed.Source }
-    $probe = @'
-import sys
-try:
-    import cv2, joblib, mediapipe, numpy, sklearn
-except Exception:
-    sys.exit(1)
-'@
-    foreach ($candidate in ($candidates | Select-Object -Unique)) {
-        if (-not (Test-Path -LiteralPath $candidate)) { continue }
-        & $candidate -c $probe
-        if ($LASTEXITCODE -eq 0) { return $candidate }
-    }
-    throw 'No Windows Python with the camera/ML dependencies was found. Install requirements.txt in your chosen Python environment, then retry.'
-}
+$WindowsPython = Join-Path $ProjectRoot '.venv\Scripts\python.exe'
 
 function Launch-Window([string]$WindowRole) {
     # Start-Process needs explicit double quotes around a -File path containing spaces.
@@ -84,15 +76,15 @@ function Run-UbuntuScript([string]$ScriptName) {
     }
     $linuxScript = ($convertedPath | Select-Object -Last 1).Trim()
     if ($ScriptName -eq 'start_bridge.sh') {
-        & wsl.exe -d $Distribution -- bash $linuxScript $FormationMode
+        & wsl.exe -d $Distribution -- bash -lc "exec bash '$linuxScript' '$FormationMode'"
     } elseif ($ScriptName -eq 'start_ros.sh') {
         $rvizValue = if ($NoRviz) { 'False' } else { 'True' }
         $sceneValue = if ($FormationMode -in @('snake','snake-player','hub')) { $FormationMode } else { 'formations' }
-        & wsl.exe -d $Distribution -- bash $linuxScript $SimulationProfile $rvizValue $sceneValue
+        & wsl.exe -d $Distribution -- bash -lc "exec bash '$linuxScript' '$SimulationProfile' '$rvizValue' '$sceneValue'"
     } elseif ($ScriptName -eq 'start_markers.sh' -and $FormationMode -eq 'hub') {
-        & wsl.exe -d $Distribution -- bash $linuxScript hub
+        & wsl.exe -d $Distribution -- bash -lc "exec bash '$linuxScript' hub"
     } else {
-        & wsl.exe -d $Distribution -- bash $linuxScript
+        & wsl.exe -d $Distribution -- bash -lc "exec bash '$linuxScript'"
     }
     if ($LASTEXITCODE -ne 0) {
         Write-Host "Ubuntu script exited with status $LASTEXITCODE" -ForegroundColor Yellow
@@ -134,8 +126,7 @@ switch ($Role) {
             '7' { & $PSCommandPath -Role start -FormationMode animations }
             '8' {
                 Set-Location -LiteralPath $ProjectRoot
-                $WindowsPython = Resolve-WindowsPython
-                & $WindowsPython tools/gestures/gesture_lab.py
+                & python tools/gestures/gesture_lab.py
             }
             '0' { return }
             default { Write-Host 'No action selected.' }
@@ -161,7 +152,6 @@ switch ($Role) {
             'simulation\formations\spiral.py',
             'simulation\formations\moon.py',
             'simulation\formations\helix.py',
-            'simulation\formations\clock.py',
             'simulation\runtime\__init__.py',
             'simulation\runtime\playback.py',
             'simulation\runtime\joined_transitions.py',
@@ -175,24 +165,8 @@ switch ($Role) {
             'simulation\launch\start_markers.sh',
             'app\gesture_sender.py',
             'app\hand_steering.py',
-            'app\hand_tracking.py',
-            'app\camera_capture.py',
-            'app\body_tracking.py',
-            'app\gesture_practice.py',
-            'app\follow_selection.py',
-            'app\pointing_direction.py',
             'app\gesture_features.py',
             'app\gesture_gate.py',
-            'app\two_hand_gesture.py',
-            'app\two_hand_features.py',
-            'app\model_features.py',
-            'app\control_guide.py',
-            'app\hub_dashboard.py',
-            'app\drone_view.py',
-            'app\follow_calibration.py',
-            'simulation\core\follow_status.py',
-            'simulation\core\follow_demo.py',
-            'simulation\visualization\follow_target.py',
             'models\hand_landmarker.task',
             'models\gesture_svm_mirrored.joblib'
         )
@@ -230,13 +204,11 @@ switch ($Role) {
             Write-Host 'wsl.exe not found on PATH.' -ForegroundColor Red
             exit 1
         }
-        $WindowsPython = Resolve-WindowsPython
-        Write-Host "Using Windows Python: $WindowsPython"
 
         $fleetCount = if ($FormationMode -eq 'snake-player') { 8 } else { 19 }
         Write-Host "Starting SwarmGesture ($fleetCount drones, formation mode=$FormationMode, profile=$SimulationProfile, simulation only)..."
         if (-not $NoRviz) { Test-WSLg }
-        & wsl.exe -d $Distribution --exec pgrep -f '^(/usr/bin/python3 /opt/ros/jazzy/lib/crazyflie_sim/crazyflie_server|/usr/bin/python3 .*/(preview_server|snake_preview_server|play_snake_server|hub_server)\.py|(/usr/bin/python3|python3) -m simulation\.servers\.(preview_server|snake_preview_server|play_snake_server|hub_server))( |$)' | Out-Null
+        & wsl.exe -d $Distribution -- pgrep -f '^(/usr/bin/python3 /opt/ros/jazzy/lib/crazyflie_sim/crazyflie_server|/usr/bin/python3 .*/(preview_server|snake_preview_server|play_snake_server|hub_server)\.py|(/usr/bin/python3|python3) -m simulation\.servers\.(preview_server|snake_preview_server|play_snake_server|hub_server))( |$)' | Out-Null
         if ($LASTEXITCODE -eq 0) {
             Write-Host 'SwarmGesture is already running. Reuse the open terminals.' -ForegroundColor Yellow
             Write-Host 'For a full restart: land, stop the bridge, then stop ROS, markers and webcam before launching again.'
@@ -252,8 +224,8 @@ switch ($Role) {
         Launch-Window 'webcam'
         Write-Host 'Opened four terminals.'
         if ($FormationMode -eq 'hub') {
-            Write-Host 'Use Enable sending in the control panel (or E); 1=formations, 2=Snake, 3=follow.'
-            Write-Host 'Formations/Snake start takeoff; Follow asks 1=Hand / 2=Body / 3=3D demo first. Two fists held 1.2 seconds ends the run and opens the menu. Palm/single fist do nothing.'
+            Write-Host 'Click the webcam and press E; release hands briefly, then 1=formations, 2=Snake, 3=follow.'
+            Write-Host 'Two index fingers held 1 second arms; release, then one finger takes off. Two fists held 1.2 seconds lands and opens the menu.'
             return
         }
         Write-Host "1. In the BRIDGE terminal, wait for 'Listening on UDP' and enter: a"
@@ -281,11 +253,11 @@ switch ($Role) {
         }
         if ($FormationMode -eq 'snake-player') {
             Write-Host 'Hand Snake: 8 drones, one snake. Peace=start; point one finger and move hand left/right/up/down.' -ForegroundColor Cyan
-            Write-Host 'Point index finger to steer. Single fist=keep heading; palm=land.' -ForegroundColor Cyan
+            Write-Host 'Fist=grid; palm=land. Steer early: smooth turns are planned ahead.' -ForegroundColor Cyan
         }
         if ($FormationMode -eq 'hub') {
-            Write-Host 'Unified hub: E in webcam, then 1/2/3 to choose a mode.' -ForegroundColor Cyan
-            Write-Host 'Formations/Snake take off directly; Follow asks Hand, Body or the RViz 3D demo. Two fists=end run and ground menu; palm/single fist=no command.' -ForegroundColor Cyan
+            Write-Host 'Unified hub: E in webcam, release hands, then 1/2/3 to choose a mode.' -ForegroundColor Cyan
+            Write-Host 'Two index fingers=arm; one=takeoff. Two fists=land and ground menu.' -ForegroundColor Cyan
         }
         Run-UbuntuScript 'start_bridge.sh'
     }
@@ -299,7 +271,6 @@ switch ($Role) {
     'webcam' {
         $Host.UI.RawUI.WindowTitle = 'SwarmGesture 4 - Webcam'
         Set-Location -LiteralPath $ProjectRoot
-        $WindowsPython = Resolve-WindowsPython
         $ipOutput = & wsl.exe -d $Distribution -- hostname -I
         if ($LASTEXITCODE -ne 0) {
             throw 'Could not retrieve the current WSL IP address.'
@@ -310,7 +281,10 @@ switch ($Role) {
         }
         $WSL_IP = $ipv4[0]
         Write-Host "Sending to WSL at $WSL_IP" -ForegroundColor Cyan
-        Write-Host 'Use Enable sending in the hub panel, or press E inside the camera window.' -ForegroundColor Cyan
+        Write-Host 'Click inside the camera window and press E to enable sending.' -ForegroundColor Cyan
+        if (-not (Test-Path -LiteralPath $WindowsPython)) {
+            throw "Project virtual environment not found: $WindowsPython"
+        }
         $senderArgs = @('-m','app.gesture_sender','--model','models/gesture_svm_mirrored.joblib','--send','--host',$WSL_IP)
         if ($FormationMode -eq 'hub') { $senderArgs += @('--hub','--hub-hosts') + $ipv4 }
         if ($FormationMode -eq 'animations' -and $SimulationProfile -eq 'preview') { $senderArgs += '--two-hands' }
