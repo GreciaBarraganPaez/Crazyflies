@@ -12,7 +12,7 @@ param(
 
 $ErrorActionPreference = 'Stop'
 $Distribution = $null
-$distributionCandidates = @('Ubuntu-24.04', 'Ubuntu-22.04')
+$distributionCandidates = @('SwarmGesture-Ubuntu', 'Ubuntu-24.04', 'Ubuntu-22.04')
 $installedDistributions = @(wsl.exe -l -q 2>$null | ForEach-Object { ($_ -replace "`0", '').Trim() } | Where-Object { $_ })
 foreach ($candidate in $distributionCandidates) {
     if ($installedDistributions -notcontains $candidate) { continue }

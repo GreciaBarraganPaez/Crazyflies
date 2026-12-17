@@ -85,7 +85,7 @@ from the project root rather than executing moved files by their old paths.
 
 ## Formation controls
 
-After manual takeoff: `heart`, `sine`, `spiral`, `moon`, `helix`, `demo`,
+After manual takeoff: `heart`, `sine`, `spiral`, `moon`, `helix`, `circle`, `demo`,
 `demo off` and `status` work in the bridge terminal. Grounded `speed 0.5..1.25`
 changes animation speed and disarms takeoff. Existing webcam gestures are
 unchanged. Palm still returns to the measured grid before landing.

@@ -5,7 +5,7 @@ become a single-hand command. Confidence filtering happens before resolution.
 """
 
 SINGLE_POSES = frozenset({'one', 'peace', 'three', 'ok', 'palm', 'fist', 'moon', 'helix', 'clock'})
-PAIR_COMMANDS = {('peace', 'peace'): 'moon', ('ok', 'ok'): 'helix'}
+PAIR_COMMANDS = {('peace', 'peace'): 'moon', ('ok', 'ok'): 'helix', ('three', 'three'): 'circle'}
 COMMANDS = SINGLE_POSES | frozenset(PAIR_COMMANDS.values())
 
 

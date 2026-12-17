@@ -7,7 +7,7 @@ def formation_hints(custom_labels=()):
     custom = set(custom_labels) & set(GESTURES_BY_SHAPE)
     lines = ['Peace: HEART | Three fingers: SINE | OK: SPIRAL']
     pairs = {command: pair for pair, command in PAIR_COMMANDS.items()}
-    for shape in ('moon', 'helix'):
+    for shape in ('moon', 'helix', 'circle'):
         if shape in custom:
             lines.append(f'{shape.upper()}: trained two-hand pose')
         else:

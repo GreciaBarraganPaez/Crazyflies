@@ -13,6 +13,7 @@ import math
 from simulation.formations.moon import geometry as moon_geometry
 from simulation.formations.helix import geometry as helix_geometry
 from simulation.formations.clock import geometry as clock_geometry
+from simulation.formations.circle import geometry as circle_geometry
 from itertools import combinations
 
 DRONES = tuple(f'cf{i}' for i in range(231, 250))
@@ -89,8 +90,9 @@ _ASSIGNMENT = {
     'moon': (16, 13, 18, 2, 5, 9, 14, 11, 0, 10, 3, 8, 6, 12, 15, 17, 1, 7, 4),
     'helix': (5, 3, 6, 16, 11, 14, 1, 10, 8, 4, 7, 17, 18, 2, 0, 15, 13, 9, 12),
     'clock': (10, 17, 6, 3, 5, 4, 9, 14, 11, 8, 1, 12, 18, 2, 15, 13, 0, 7, 16),
+    'circle': (3, 8, 5, 14, 18, 16, 4, 2, 1, 9, 11, 12, 15, 6, 7, 0, 10, 17, 13),
 }
-_RAW = {'heart': _heart(), 'sine': _sine(), 'spiral': _spiral(), 'moon': moon_geometry(), 'helix': helix_geometry(), 'clock': clock_geometry()}
+_RAW = {'heart': _heart(), 'sine': _sine(), 'spiral': _spiral(), 'moon': moon_geometry(), 'helix': helix_geometry(), 'clock': clock_geometry(), 'circle': circle_geometry()}
 SHAPES = {name: tuple(raw[j] for j in _ASSIGNMENT[name]) for name, raw in _RAW.items()}
 
 

@@ -3,6 +3,7 @@
 No sockets, gesture decisions or flight commands belong in this module.
 The OpenCV renderer also works without a camera for visual layout checks.
 """
+import os
 from dataclasses import dataclass
 
 from app.control_guide import formation_hints
@@ -16,7 +17,7 @@ MODES = (('formations', '1', 'Formations', '19 drones'),
          ('snake', '2', 'Snake', '8 drones'),
          ('follow', '3', 'Follow', '1 drone'))
 GESTURE_NAMES = dict(one='One finger', peace='Peace / two fingers', three='Three fingers',
-                     ok='OK sign', moon='Moon pose', helix='Helix pose', clock='Wrist point',
+                     ok='OK sign', moon='Moon pose', helix='Helix pose', circle='Circle pose', clock='Wrist point',
                      menu='Two fists', uncertain='Unclear pose', **{'no hand': 'No hand'})
 FLIGHT_LABELS = dict(grounded='Grounded', taking_off='Taking off', ready='Airborne grid',
                      to_grid='Returning to grid', scene_return='Returning to grid',
@@ -61,7 +62,7 @@ def hold_feedback(gate, hub_input, status, now, enabled):
     allowed = ({'one','peace','three'} if status.get('phase')=='choose_follow' else
                set(MENU_CHOICES) if status.get('mode') == 'menu' else
                set() if status.get('mode') == 'follow' else
-               {'peace', 'three', 'ok', 'moon', 'helix', 'clock'} if status.get('mode') == 'formations' else {'peace'})
+               {'peace', 'three', 'ok', 'moon', 'helix', 'circle', 'clock'} if status.get('mode') == 'formations' else {'peace'})
     if candidate != 'menu' and hub_input.blocked:
         return 'Change pose to continue; hands can stay visible', 0.
     if candidate not in allowed | {'menu'} or gate.start is None:
@@ -225,7 +226,8 @@ def render_panel(view, camera=None, *, page='main', angled=False, animator=None,
         button('3D' if angled else 'Front',(1140,144,1256,179),ord('v'))
         canvas[184:528,24:620]=camera_tile()
         canvas[184:528,660:1256]=render_drones(view.scene,view.mode,size=(596,344),
-            angled=angled,animator=animator,now=now,follow=view.follow)
+            angled=angled,animator=animator,now=now,follow=view.follow,
+            physical=0 if os.environ.get('SWARMGESTURE_HARDWARE')=='1' else None)  # cf231
         if view.practice:
             for i,(name,key) in enumerate((('Menu','j'),('Formations','k'),('Snake','l'))):
                 button(name,(24+i*418,548,420+i*418,614),ord(key),selected=view.practice_context==name.lower())

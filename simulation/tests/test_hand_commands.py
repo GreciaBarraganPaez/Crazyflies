@@ -54,6 +54,16 @@ class HandCommandTests(unittest.TestCase):
         self.assertIsNone(gate.accept('moon', 3.1))
         self.assertEqual(gate.accept('moon', 4), 'moon')
 
+    def test_two_hands_showing_three_make_the_circle(self):
+        self.assertEqual(resolve_command(['three', 'three']), 'circle')
+        self.assertEqual(resolve_command(['three']), 'three')  # one hand stays the sine curve
+        self.assertIn('circle', COMMANDS)
+        gate = StableGestureGate(.7, 0, known=COMMANDS)
+        self.assertIsNone(gate.accept('circle', 0))
+        self.assertEqual(gate.accept('circle', .8), 'circle')
+        from app.control_guide import formation_hints
+        self.assertIn('Two THREE signs: CIRCLE', formation_hints())
+
     def test_default_gate_remains_single_hand(self):
         gate = StableGestureGate()
         self.assertIsNone(gate.accept('moon', 0))

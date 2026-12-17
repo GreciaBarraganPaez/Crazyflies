@@ -6,7 +6,8 @@ Assigned resting geometry remains in static_shapes for the physics fallback.
 from dataclasses import dataclass
 from typing import Callable
 import math
-from simulation.formations import heart, sine, spiral, moon, helix, clock
+import os
+from simulation.formations import heart, sine, spiral, moon, helix, clock, circle
 
 
 @dataclass(frozen=True)
@@ -29,6 +30,8 @@ FORMATIONS = {f.name:f for f in (
     Formation('moon','moon',10.0,76,77,86,32,moon.evaluate),
     Formation('helix','helix',6.0,78,79,88,32,helix.evaluate),
     Formation('clock','clock',60.0,92,93,94,1,clock.evaluate,supports_blending=False),
+    # One full slow turn per 45 s: ~0.32 m/s per drone at 1x (about 0.08 m/s on the real drone with --scale 0.25).
+    Formation('circle','circle',45.0,95,96,97,32,circle.evaluate),
 )}
 PERIODS = {name:f.period for name,f in FORMATIONS.items()}
 TRAJECTORY_IDS = {name:(f.entry_id,f.loop_id) for name,f in FORMATIONS.items()}
@@ -38,8 +41,15 @@ SHAPE_GESTURES = {f.gesture:name for name,f in FORMATIONS.items()}
 GESTURES_BY_SHAPE = {name:f.gesture for name,f in FORMATIONS.items()}
 
 
+def min_speed():
+    # 0.5x normally. The hardware launcher sets SWARMGESTURE_HARDWARE=1 to allow slow
+    # animations the real Crazyflie (0.2 m/s) can follow; the normal simulation is unchanged.
+    return .1 if os.environ.get('SWARMGESTURE_HARDWARE')=='1' else .5
+
+
 def validate_speed(value):
     value=float(value)
-    if not math.isfinite(value) or not .5<=value<=1.25:
-        raise ValueError('Animation speed must be between 0.5 and 1.25')
+    low=min_speed()
+    if not math.isfinite(value) or not low<=value<=1.25:
+        raise ValueError(f'Animation speed must be between {low:g} and 1.25')
     return value

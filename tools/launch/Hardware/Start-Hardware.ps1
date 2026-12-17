@@ -1,9 +1,10 @@
 param(
     [ValidateSet('start', 'connection', 'flow-deck', 'bridge', 'telemetry', 'virtual-link', 'enable', 'takeoff', 'land', 'emergency-stop', 'clean')]
     [string]$Role = 'connection',
-    [string]$Uri = 'radio://0/100/2M/E7E7E7E7E7',
+    [string]$Uri = 'radio://0/80/2M/E7E7E7E7E7',
     [string]$DroneName = 'cf231',
-    [string]$TelemetryHost = '127.0.0.1'
+    [string]$TelemetryHost = '127.0.0.1',
+    [double]$Scale = 0
 )
 
 $ErrorActionPreference = 'Stop'
@@ -12,7 +13,7 @@ Set-Location -LiteralPath $ProjectRoot
 $Distribution = $null
 if ($Role -in @('start', 'bridge', 'virtual-link')) {
     $installedDistributions = @(wsl.exe -l -q 2>$null | ForEach-Object { ($_ -replace "`0", '').Trim() } | Where-Object { $_ })
-    foreach ($candidate in @('Ubuntu-24.04', 'Ubuntu-22.04')) {
+    foreach ($candidate in @('SwarmGesture-Ubuntu', 'Ubuntu-24.04', 'Ubuntu-22.04')) {
         if ($installedDistributions -notcontains $candidate) { continue }
         & wsl.exe -d $candidate -- test -f /opt/ros/jazzy/setup.bash 2>$null
         if ($LASTEXITCODE -eq 0) { $Distribution = $candidate; break }
@@ -36,6 +37,7 @@ Write-Host "Crazyflie URI: $Uri" -ForegroundColor Cyan
 function Launch-HardwareWindow([string]$WindowRole) {
     $keepOpen = if ($WindowRole -eq 'connection') { '' } else { '-NoExit ' }
     $arguments = '{0}-NoProfile -ExecutionPolicy Bypass -File "{1}" -Role {2} -Uri "{3}" -DroneName "{4}" -TelemetryHost "{5}"' -f $keepOpen, $PSCommandPath, $WindowRole, $Uri, $DroneName, $TelemetryHost
+    if ($Scale -gt 0) { $arguments += " -Scale $Scale" }
     Start-Process -FilePath 'powershell.exe' -ArgumentList $arguments -WorkingDirectory $ProjectRoot | Out-Null
 }
 
@@ -55,10 +57,13 @@ switch ($Role) {
     'flow-deck' {
         Write-Host 'Reading Flow Deck telemetry. No flight commands are sent.' -ForegroundColor Cyan
         & $Python (Join-Path $ProjectRoot 'Hardware_Implementation\diagnostics\flow_deck_test.py') --uri $Uri
+        exit $LASTEXITCODE
     }
     'bridge' {
         $Host.UI.RawUI.WindowTitle = 'SwarmGesture - Crazyflie fisico'
-        & $Python -m $Bridge --uri $Uri --distro $Distribution
+        $bridgeArgs = @('-m', $Bridge, '--uri', $Uri, '--distro', $Distribution)
+        if ($Scale -gt 0) { $bridgeArgs += @('--scale', $Scale) }
+        & $Python @bridgeArgs
         if ($LASTEXITCODE -ne 0) { throw "Crazyflie radio bridge exited with status $LASTEXITCODE." }
     }
     'telemetry' {

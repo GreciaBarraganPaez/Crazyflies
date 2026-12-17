@@ -1,5 +1,7 @@
 import math
+import os
 import unittest
+from unittest import mock
 from simulation.core.formation_registry import FORMATIONS, BLEND_REQUESTS, SHAPE_GESTURES, validate_speed
 from simulation.core.static_shapes import SHAPES, HOME, targets
 from simulation.core.playback_controls import DemoSequence
@@ -19,6 +21,12 @@ class PlaybackTests(unittest.TestCase):
         for bad in (math.nan,math.inf,-math.inf,0,.49,1.26,'no'):
             with self.assertRaises(ValueError):validate_speed(bad)
 
+    def test_hardware_launcher_allows_slow_speeds_the_normal_simulation_rejects(self):
+        with self.assertRaises(ValueError):validate_speed(.13)
+        with mock.patch.dict(os.environ,{'SWARMGESTURE_HARDWARE':'1'}):
+            self.assertEqual(validate_speed(.13),.13)
+            with self.assertRaises(ValueError):validate_speed(.09)
+
     def test_demo_uses_simulation_time_and_waits_for_running_formation(self):
         demo=DemoSequence();demo.start()
         self.assertEqual(demo.poll('ready',None,False,0,0),'peace')
@@ -34,7 +42,9 @@ class PlaybackTests(unittest.TestCase):
         self.assertIsNone(demo.poll('showing','moon',True,80,10))
         self.assertEqual(demo.poll('showing','moon',True,100,10),'helix')
         self.assertIsNone(demo.poll('showing','helix',True,101,6))
-        self.assertEqual(demo.poll('showing','helix',True,113,6),'peace')
+        self.assertEqual(demo.poll('showing','helix',True,113,6),'circle')
+        self.assertIsNone(demo.poll('showing','circle',True,114,45))
+        self.assertEqual(demo.poll('showing','circle',True,204,45),'peace')
         demo.poll('landing','sine',False,60,12)
         self.assertFalse(demo.active)
 

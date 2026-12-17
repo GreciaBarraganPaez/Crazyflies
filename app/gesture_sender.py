@@ -48,7 +48,8 @@ PROJECT_ROOT=Path(__file__).resolve().parent.parent
 ACTIONS = {'one': 'takeoff', 'peace': 'front-view heart',
            'three': 'front-view sine curve', 'ok': 'front-view spiral',
            'palm': 'return to grid and land', 'fist': 'return to grid',
-           'moon': 'moon phases', 'helix': 'moving 3D helix', 'clock': 'analog clock'}
+           'moon': 'moon phases', 'helix': 'moving 3D helix', 'circle': 'rotating circle',
+           'clock': 'analog clock'}
 
 
 

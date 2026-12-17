@@ -1,7 +1,7 @@
 # Stable physical-to-simulation identity mapping.
 # Physical drone 1 is always represented by virtual cf231.
 physical_drone_id: 1
-physical_uri: radio://0/100/2M/E7E7E7E7E7
+physical_uri: radio://0/80/2M/E7E7E7E7E7
 virtual_drone: cf231
 highlight_color: yellow
 highlight_rgb: [1.0, 0.85, 0.0]

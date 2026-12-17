@@ -41,7 +41,7 @@ class GesturePractice:
             self.recognized={'select_formations':'Formations selected','select_snake':'Snake selected',
                              'select_follow':'Follow selected','menu':'Two-fist exit recognized',
                              'peace':'Heart recognized','three':'Sine recognized','ok':'Spiral recognized',
-                             'moon':'Moon recognized','helix':'Helix recognized','clock':'Clock recognized'}.get(event,event)
+                             'moon':'Moon recognized','helix':'Helix recognized','circle':'Circle recognized','clock':'Clock recognized'}.get(event,event)
             if self.context=='snake' and event=='peace':self.recognized='Snake restart recognized'
         if self.context=='snake' and direction:
             self.direction=direction;self.recognized='Pointing '+direction.upper()+' recognized'

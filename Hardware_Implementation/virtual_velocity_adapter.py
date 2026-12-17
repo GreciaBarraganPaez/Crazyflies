@@ -99,7 +99,7 @@ class VirtualVelocityAdapter(Node):
         if self._stream:
             print('SWARMGESTURE ' + json.dumps({
                 'session': session, 'state': state, 'sent_at': time.time(),
-                'velocity': [vx, vy, vz],
+                'position': list(xyz), 'velocity': [vx, vy, vz],
             }, allow_nan=False), flush=True)
 
 

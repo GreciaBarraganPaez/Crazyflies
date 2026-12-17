@@ -50,7 +50,11 @@ class ScenePreview:
         return dict(status,scene=dict(scene,points=points.tolist()))
 
 
-def render_drones(scene, mode, *, size=(580,360), angled=False, animator=None, now=0., follow=None):
+PHYSICAL_COLOR=(1.,1.,1.)  # the real Crazyflie (cf231) is drawn white in hardware runs
+
+
+def render_drones(scene, mode, *, size=(580,360), angled=False, animator=None, now=0., follow=None,
+                  physical=None):
     width,height=size
     image=np.full((height,width,3),(25,20,16),dtype=np.uint8)
     points=scene_points(scene)
@@ -104,10 +108,14 @@ def render_drones(scene, mode, *, size=(580,360), angled=False, animator=None, n
             color=({'tracking':(.15,1.,.4),'braking':(1.,.55,.08),'hover':(.2,.65,1.)}.get(
                 (follow or {}).get('state'),(1.,.7,.08)) if i==0 else (.13,.18,.22))
         elif mode=='menu':color=(.16,.5,.65)
+        if i==physical and mode!='follow':color=PHYSICAL_COLOR
         bgr=tuple(int(255*v) for v in reversed(color))
         x,y=project(points[i]);radius=7 if points[i][2]>.25 else 4
         cv2.circle(image,(x,y),radius+4,tuple(int(v*.2) for v in bgr),-1,cv2.LINE_AA)
         cv2.circle(image,(x,y),radius,bgr,-1,cv2.LINE_AA)
+        if i==physical:
+            cv2.circle(image,(x,y),radius+6,(235,235,235),1,cv2.LINE_AA)
+            cv2.putText(image,'REAL',(x-15,max(12,y-radius-10)),cv2.FONT_HERSHEY_SIMPLEX,.38,(235,235,235),1,cv2.LINE_AA)
         if mode=='snake' and i==scene.get('head'):
             cv2.circle(image,(x,y),radius+5,(235,235,235),1,cv2.LINE_AA)
     cv2.putText(image,'3D view' if angled else 'Front view',(14,24),

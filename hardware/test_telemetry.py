@@ -4,6 +4,7 @@ Reads battery voltage and attitude for a few seconds. No flight commands are
 sent and the motors are not activated.
 """
 
+import argparse
 import time
 
 import cflib.crtp
@@ -12,14 +13,17 @@ from cflib.crazyflie.log import LogConfig
 from cflib.crazyflie.syncCrazyflie import SyncCrazyflie
 
 
-URI = "radio://0/100/2M"
+URI = "radio://0/80/2M/E7E7E7E7E7"
 
 
 def main() -> None:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--uri', default=URI)
+    args = parser.parse_args()
     cflib.crtp.init_drivers()
-    print(f"Connecting to {URI}...")
+    print(f"Connecting to {args.uri}...")
 
-    with SyncCrazyflie(URI, cf=Crazyflie(rw_cache="./cache")) as scf:
+    with SyncCrazyflie(args.uri, cf=Crazyflie(rw_cache="./cache")) as scf:
         log_config = LogConfig(name="SafeTelemetry", period_in_ms=500)
         log_config.add_variable("pm.vbat", "float")
         log_config.add_variable("stabilizer.roll", "float")

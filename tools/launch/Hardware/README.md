@@ -6,8 +6,8 @@ visible.
 
 ## Full startup
 
-Double-click `Start-Hardware-SwarmGesture.cmd`. It first checks Crazyflie
-telemetry. If the check passes, it starts the ROS hub with RViz and the webcam,
+Double-click `Start-Hardware-SwarmGesture.cmd`. It first checks the integrated
+Flow Deck. External powered decks/boards are not part of this workflow. If the check passes, it starts the ROS hub with RViz and the webcam,
 as well as a **SwarmGesture - Physical Crazyflie** window. This window hosts
 the WSL link and Crazyradio bridge.
 

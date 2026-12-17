@@ -6,6 +6,7 @@ from simulation.core.static_shapes import COUNT, HOME, targets
 from simulation.core.continuous_trajectories import SPIRAL_CENTER_Z, SPIRAL_TURN_AMPLITUDE
 from simulation.formations.helix import CENTER_Z as HELIX_Z,WAVELENGTH as HELIX_WAVELENGTH
 from simulation.formations.clock import geometry as clock_geometry
+from simulation.formations.circle import CENTER_Z as CIRCLE_Z
 
 _HEART = targets('heart')
 _SINE = targets('sine')
@@ -13,6 +14,8 @@ _SPIRAL = targets('spiral')
 _MOON = targets('moon')
 _HELIX = targets('helix')
 _CLOCK = targets('clock')
+_CIRCLE = targets('circle')
+_CIRCLE_ANGLES = tuple(math.atan2(z-CIRCLE_Z,x) for x,_,z in _CIRCLE)
 _CLOCK_ASSIGNMENT = (10, 17, 6, 3, 5, 4, 9, 14, 11, 8, 1, 12, 18, 2, 15, 13, 0, 7, 16)
 _SIN = tuple(math.sin(2*math.pi*x/5.4) for x,_,_ in _SINE)
 _COS = tuple(math.cos(2*math.pi*x/5.4) for x,_,_ in _SINE)
@@ -91,6 +94,12 @@ def infer_frame(points, previous='neutral'):
     clock_error=max(math.dist(p,q) for p,q in zip(points,_CLOCK))
     if clock_error <= .12:
         frames.append(ColorFrame('clock',error=clock_error))
+    # The ring turns rigidly about its centre: fit one common rotation angle.
+    turn=[math.atan2(z-CIRCLE_Z,x)-a for (x,_,z),a in zip(points,_CIRCLE_ANGLES)]
+    angle=math.atan2(sum(math.sin(t) for t in turn),sum(math.cos(t) for t in turn))
+    c,s=math.cos(angle),math.sin(angle)
+    model=tuple((c*x-s*(z-CIRCLE_Z),y,CIRCLE_Z+s*x+c*(z-CIRCLE_Z)) for x,y,z in _CIRCLE)
+    frames.append(ColorFrame('circle',phase=angle,error=max(math.dist(p,q) for p,q in zip(points,model))))
     frames.append(ColorFrame('grid',error=max(math.dist(a,b) for a,b in zip(points,HOME))))
     # Hysteresis keeps small fitting variations from flashing between palettes.
     old=next((f for f in frames if f.shape==previous and f.error<=.18),None)
@@ -139,6 +148,9 @@ def frame_colors(frame):
         raw=(cardinal if i in (0,3,6,9) else circle for i in range(12))
         raw=list(raw)+[center,center]+[hour_hand]*2+[minute_hand]*3
         return tuple(raw[i] for i in _CLOCK_ASSIGNMENT)
+    if frame.shape=='circle':
+        # One hue per drone around the ring; the colours travel with the drones as they turn.
+        return tuple(colorsys.hsv_to_rgb((a/(2*math.pi))%1.,.70,.95) for a in _CIRCLE_ANGLES)
     color={'grid':(.08,.65,.8),'neutral':(.20,.32,.50)}[frame.shape]
     return (color,)*COUNT
 
